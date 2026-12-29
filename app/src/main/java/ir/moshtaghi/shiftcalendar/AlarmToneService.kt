@@ -19,13 +19,18 @@ class AlarmToneService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        val stop=Intent(this,WorkAlarmReceiver::class.java).setAction(WorkAlarm.ACTION_STOP)
+        val stopPi=android.app.PendingIntent.getBroadcast(this,702,stop,android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE)
+        val open=android.app.PendingIntent.getActivity(this,703,Intent(this,MainActivity::class.java),android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(this, WorkAlarm.CHANNEL)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle("هشدار شروع کار")
-            .setContentText("صدای هشدار فعال است.")
+            .setContentTitle("یادآور شروع کار")
+            .setContentText("زمان آماده شدن برای کار است.")
             .setOngoing(true)
+            .setContentIntent(open)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel,"خاموش کردن",stopPi)
             .build()
-        startForeground(72, notification)
+        startForeground(71, notification)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -65,8 +70,8 @@ class AlarmToneService : Service() {
     override fun onDestroy() {
         handler.removeCallbacks(stopTone)
         stopPlayer()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) stopForeground(STOP_FOREGROUND_REMOVE)
-        else stopForeground(true)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) stopForeground(STOP_FOREGROUND_DETACH)
+        else stopForeground(false)
         super.onDestroy()
     }
 
