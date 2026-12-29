@@ -70,6 +70,12 @@ object WorkAlarm {
         if(next!=null) scheduleAt(context,next)
     }
 
+    private fun dayAlarmOverride(prefs:android.content.SharedPreferences,y:Int,m:Int,d:Int):Pair<String,String> {
+        val raw=prefs.getString("day_${y}_${m+1}_${d}","") ?: ""
+        val parts=raw.split("|")
+        return (parts.getOrNull(4) ?: "پیش‌فرض") to parts.getOrNull(5).orEmpty()
+    }
+
     private fun nextAdmin(prefs:android.content.SharedPreferences,now:Long):Long? {
         val days=(prefs.getString("admin_days","") ?: "").split(",").map{it.trim()}.filter{it.isNotBlank()}.toSet()
         val time=prefs.getString("alarm_time","") ?: return null
@@ -85,6 +91,14 @@ object WorkAlarm {
                 Calendar.SATURDAY -> "شنبه"; Calendar.SUNDAY -> "یکشنبه"; Calendar.MONDAY -> "دوشنبه"
                 Calendar.TUESDAY -> "سه‌شنبه"; Calendar.WEDNESDAY -> "چهارشنبه"; Calendar.THURSDAY -> "پنجشنبه"
                 else -> "جمعه"
+            }
+            val override=dayAlarmOverride(prefs,cal.get(Calendar.YEAR),cal.get(Calendar.MONTH),cal.get(Calendar.DAY_OF_MONTH))
+            if(override.first=="خاموش") continue
+            if(override.first=="روشن" && validTime(override.second)) {
+                val custom=override.second.split(":").map{it.toInt()}
+                cal.set(Calendar.HOUR_OF_DAY,custom[0]);cal.set(Calendar.MINUTE,custom[1]);cal.set(Calendar.SECOND,0);cal.set(Calendar.MILLISECOND,0)
+                if(cal.timeInMillis>now) return cal.timeInMillis
+                continue
             }
             if(name in days && cal.timeInMillis>now) return cal.timeInMillis
         }
@@ -135,9 +149,14 @@ object WorkAlarm {
     private fun nextShift(prefs:android.content.SharedPreferences,now:Long):Long? {
         for(offset in 0..740) {
             val date=PersianCalendar(Locale("fa","IR")).apply { timeInMillis=now; add(Calendar.DAY_OF_MONTH,offset) }
-            val stage=stageForDate(prefs,date.get(Calendar.YEAR),date.get(Calendar.MONTH),date.get(Calendar.DAY_OF_MONTH)) ?: continue
-            if(stage.name=="استراحت" || !stage.enabled || !validTime(stage.time)) continue
-            val p=stage.time.split(":").map{it.toInt()}
+            val override=dayAlarmOverride(prefs,date.get(Calendar.YEAR),date.get(Calendar.MONTH),date.get(Calendar.DAY_OF_MONTH))
+            if(override.first=="خاموش") continue
+            val stage=stageForDate(prefs,date.get(Calendar.YEAR),date.get(Calendar.MONTH),date.get(Calendar.DAY_OF_MONTH))
+            val time=if(override.first=="روشن" && validTime(override.second)) override.second else {
+                if(stage==null || stage.name=="استراحت" || !stage.enabled || !validTime(stage.time)) continue
+                stage.time
+            }
+            val p=time.split(":").map{it.toInt()}
             date.set(Calendar.HOUR_OF_DAY,p[0]);date.set(Calendar.MINUTE,p[1]);date.set(Calendar.SECOND,0);date.set(Calendar.MILLISECOND,0)
             if(date.timeInMillis>now) return date.timeInMillis
         }
