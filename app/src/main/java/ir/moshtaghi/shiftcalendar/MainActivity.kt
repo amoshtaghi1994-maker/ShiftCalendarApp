@@ -337,6 +337,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
   Text("فعال باشد")
  }
  OutlinedTextField(alarmTime,{alarmTime=it},label={Text("ساعت آلارم (HH:mm)")},singleLine=true)
+ }
  Text("برنامه افراد و همکاران")
  Text("افراد را با ; جدا کن و برای هر نفر بنویس: نام:شیفت. برای چرخشی، شیفت‌ها را با > جدا کن.")
  OutlinedTextField(memberPlansText,{memberPlansText=it},minLines=3,maxLines=5,label={Text("مثال: علی:صبح>شب>استراحت\nرضا:عصر")})
@@ -399,7 +400,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
  if(mode=="شیفتی" && stages.isNotEmpty() && ay>=1403 && am in 0..11 && ad in 1..31) editor.putString("cycle_"+String.format(Locale.US,"%04d-%02d-%02d",applyY,applyM+1,applyD),ay.toString()+","+ (am+1)+","+ad+"|"+stages.joinToString(";"){"${it.name.replace(","," ")},${it.days},${it.startTime},${it.endTime},${if(it.alarmEnabled)"1" else "0"},${it.alarmTime}"})
  if(ay>=1403 && am in 0..11 && ad in 1..31) editor.putInt("ay",ay).putInt("am",am).putInt("ad",ad)
  editor.putString("stages",stages.joinToString(";") { "${it.name.replace(","," ")},${it.days},${it.startTime},${it.endTime},${if(it.alarmEnabled)"1" else "0"},${it.alarmTime}" })
- .putString("alarm_time",alarmTime).putBoolean("alarm_enabled",alarmEnabled && alarmTime.matches(Regex("\\d{2}:\\d{2}")))
+ .putString("alarm_time",alarmTime).putBoolean("alarm_enabled",mode=="اداری" && alarmEnabled && validClock(alarmTime))
  .putString("work_start",workStart).putString("work_end",workEnd)
  .putString("coworkers",coworkerNames).putString("member_plans",memberPlansText).putString("admin_days",adminDays).apply()
  if(mode=="اداری" && alarmEnabled && validClock(alarmTime))try{WorkAlarm.schedule(context,alarmTime)}catch(_:SecurityException){}
