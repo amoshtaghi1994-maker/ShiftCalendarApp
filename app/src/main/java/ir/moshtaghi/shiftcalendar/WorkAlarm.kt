@@ -34,8 +34,12 @@ object WorkAlarm {
         val intent = Intent(context, WorkAlarmReceiver::class.java)
         val pi = PendingIntent.getBroadcast(context, REQUEST_ALARM, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
-        else manager.setExact(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
+            else manager.setExact(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
+        } catch (_: SecurityException) {
+            manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
+        }
     }
 
     fun cancel(context: Context) {
@@ -48,8 +52,12 @@ object WorkAlarm {
         val pi = PendingIntent.getBroadcast(context, REQUEST_ALARM, Intent(context, WorkAlarmReceiver::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val next = System.currentTimeMillis() + 5 * 60 * 1000L
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pi)
-        else manager.setExact(AlarmManager.RTC_WAKEUP, next, pi)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pi)
+            else manager.setExact(AlarmManager.RTC_WAKEUP, next, pi)
+        } catch (_: SecurityException) {
+            manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pi)
+        }
     }
 
     fun show(context: Context) {
