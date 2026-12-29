@@ -222,6 +222,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
      Column(Modifier.fillMaxSize().padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
       Text(fa(d),fontWeight=if(current)FontWeight.ExtraBold else FontWeight.Medium,color=if(holiday)Color.Red else Color.Black)
       Text(label,style=MaterialTheme.typography.labelSmall,maxLines=1)
+      if(dayMode=="شیفتی") stageInfoAt(year,month,d)?.subtitle?.takeIf{it.isNotBlank()}?.let{Text(it,style=MaterialTheme.typography.labelSmall,maxLines=1,color=Color.DarkGray)}
        personalEvents.filter{it.day==d && (it.kind=="ماهانه" || (it.kind=="سالانه" && it.month==month+1))}.take(2).forEach{Text(it.title,style=MaterialTheme.typography.labelSmall,color=Color(0xFF8A4B9D),maxLines=1)}
       if(data.isNotBlank())Text("●",color=Color(0xFFB36B36))
      }
