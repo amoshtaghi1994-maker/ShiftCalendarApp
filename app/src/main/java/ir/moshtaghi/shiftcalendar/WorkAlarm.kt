@@ -248,6 +248,7 @@ object WorkAlarm {
     fun cancel(context:Context) {
         cancelPending(context)
         cancelResume(context)
+        context.stopService(Intent(context,AlarmToneService::class.java))
         context.getSystemService(NotificationManager::class.java).cancel(71)
     }
 
@@ -297,6 +298,10 @@ class WorkAlarmReceiver:BroadcastReceiver() {
         }
         if(!WorkAlarm.isEnabled(context)) return
         WorkAlarm.show(context)
+        try {
+            val tone=Intent(context,AlarmToneService::class.java)
+            if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.O) context.startForegroundService(tone) else context.startService(tone)
+        } catch (_:Exception) {}
         WorkAlarm.repeat(context)
     }
 }
