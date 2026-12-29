@@ -110,6 +110,16 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
   val personalEvents=remember(refresh){(prefs.getString("personal_events","")?: "").split(";").mapNotNull{raw->val p=raw.split("~");if(p.size>=5)runCatching{PersonalEvent(p[0],p[1],p[2].toInt(),p[3].toInt(),p[4].toInt(),p.getOrNull(5)=="1",p.getOrNull(6).orEmpty(),p.getOrNull(7)?:"09:00")}.getOrNull()else null}}
  LaunchedEffect(refresh){EventNotifications.sync(context,prefs.getString("personal_events","")?: "")}
  fun dayKey(y:Int,m:Int,d:Int)="day_"+y+"_"+m+"_"+d
+ fun adminConfigAt(y:Int,m:Int,d:Int):List<String>{
+  val target=String.format(Locale.US,"%04d-%02d-%02d",y,m+1,d)
+  val history=prefs.all.filterKeys{it.startsWith("admin_config_")}.mapNotNull{(key,value)->
+   val date=key.removePrefix("admin_config_")
+   val raw=value as? String ?: return@mapNotNull null
+   if(date<=target) date to raw else null
+  }
+  val raw=history.maxByOrNull{it.first}?.second ?: if(prefs.all.keys.none{it.startsWith("admin_config_")}) listOf(prefs.getString("admin_days","")?:"",prefs.getString("work_start","")?:"",prefs.getString("work_end","")?:"",if(prefs.getBoolean("alarm_enabled",false))"1" else "0",prefs.getString("alarm_time","")?:"").joinToString("~") else ""
+  return raw.split("~")
+ }
  fun modeAt(y:Int,m:Int,d:Int):String {
   val target=String.format(Locale.US,"%04d-%02d-%02d",y,m+1,d)
   val entries=prefs.all.filterKeys{it.startsWith("mode_date_")}.mapNotNull{(key,value)->
