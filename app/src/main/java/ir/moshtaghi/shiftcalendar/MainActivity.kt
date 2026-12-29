@@ -4,6 +4,11 @@ import com.ibm.icu.util.PersianCalendar
 import android.os.Bundle
 import android.Manifest
 import android.app.Activity
+import android.app.AlarmManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import android.content.pm.PackageManager
 import androidx.core.app.ActivityCompat
 import androidx.activity.ComponentActivity
@@ -32,6 +37,18 @@ import java.util.Calendar
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
+private fun requestExactAlarmAccess(context:Context){
+ if(android.os.Build.VERSION.SDK_INT>=android.os.Build.VERSION_CODES.S){
+  val manager=context.getSystemService(AlarmManager::class.java)
+  if(!manager.canScheduleExactAlarms()){
+   try{
+    val intent=Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:"+context.packageName))
+    if(context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    context.startActivity(intent)
+   }catch(_:Exception){}
+  }
+ }
+}
 private val week = listOf("ش","ی","د","س","چ","پ","ج")
 private val months = listOf("فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند")
 private fun enDigits(value:String)=value.map{if(it in '۰'..'۹') ('0'.code+(it.code-'۰'.code)).toChar() else it}.joinToString("")
@@ -41,7 +58,19 @@ private fun pc(y:Int,m:Int,d:Int)=PersianCalendar(Locale("fa","IR")).apply { cle
 private fun today():Triple<Int,Int,Int>{ val c=PersianCalendar(Locale("fa","IR")); return Triple(c.get(Calendar.YEAR),c.get(Calendar.MONTH),c.get(Calendar.DAY_OF_MONTH)) }
 private data class Stage(val name:String,val days:Int,val startTime:String="",val endTime:String="",val alarmEnabled:Boolean=false,val alarmTime:String="",val colorHex:String="#F0F4F7",val subtitle:String="")
 private data class PersonalEvent(val title:String,val kind:String,val year:Int,val month:Int,val day:Int,val notify:Boolean=false,val offsets:String="",val time:String="09:00")
-class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);setContent{CalendarApp()}} }
+class MainActivity:ComponentActivity(){
+ override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);setContent{CalendarApp()}}
+ override fun onResume(){
+  super.onResume()
+  if(android.os.Build.VERSION.SDK_INT>=android.os.Build.VERSION_CODES.S){
+   val prefs=getSharedPreferences("shift_calendar",0)
+   val granted=getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
+   val wasGranted=prefs.getBoolean("exact_alarm_access",false)
+   if(granted && !wasGranted){WorkAlarm.scheduleNext(this);EventNotifications.sync(this,prefs.getString("personal_events","")?:"")}
+   prefs.edit().putBoolean("exact_alarm_access",granted).apply()
+  }
+ }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun CalendarApp(){
