@@ -67,7 +67,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
  fun dayKey(y:Int,m:Int,d:Int)="day_"+y+"_"+m+"_"+d
  fun stageAt(y:Int,m:Int,d:Int):String{
   val target=String.format(Locale.US,"%04d-%02d-%02d",y,m+1,d)
-  val history=prefs.all.filterKeys{it.startsWith("cycle_")}.mapNotNull{(key,value)->
+  val allHistory=prefs.all.filterKeys{it.startsWith("cycle_")}.mapNotNull{(key,value)->
    val date=key.removePrefix("cycle_")
    val raw=value as? String ?: return@mapNotNull null
    if(date>target)return@mapNotNull null
@@ -75,7 +75,8 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
    val anchor=halves[0].split(",").mapNotNull{it.toIntOrNull()}
    val parsed=halves[1].split(";").mapNotNull{item->val p=item.split(",");if(p.size==2&&p[1].toIntOrNull()!=null)Stage(p[0],p[1].toInt().coerceAtLeast(1))else null}
    if(anchor.size!=3||parsed.isEmpty())null else Triple(date,anchor,parsed)
-  }.maxByOrNull{it.first}
+  }
+  val history=allHistory.filter{it.first<=target}.maxByOrNull{it.first}?:allHistory.minByOrNull{it.first}
   val anchorY=history?.second?.get(0)?:ay
   val anchorM=(history?.second?.get(1)?:am+1)-1
   val anchorD=history?.second?.get(2)?:ad
