@@ -65,6 +65,15 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
  var adminDays by remember{mutableStateOf(prefs.getString("admin_days","شنبه,یکشنبه,دوشنبه,سه‌شنبه,چهارشنبه")?:"شنبه,یکشنبه,دوشنبه,سه‌شنبه,چهارشنبه")}
  val saved=remember(refresh){prefs.all.filterKeys{it.startsWith("day_")}.mapValues { entry -> entry.value as? String ?: "" }}
  fun dayKey(y:Int,m:Int,d:Int)="day_"+y+"_"+m+"_"+d
+ fun modeAt(y:Int,m:Int,d:Int):String {
+  val target=String.format(Locale.US,"%04d-%02d-%02d",y,m+1,d)
+  val entries=prefs.all.filterKeys{it.startsWith("mode_date_")}.mapNotNull{(key,value)->
+   val date=key.removePrefix("mode_date_")
+   val valueText=value as? String ?: return@mapNotNull null
+   if(date<=target) date to valueText else null
+  }
+  return entries.maxByOrNull{it.first}?.second ?: prefs.getString("mode_initial","شیفتی") ?: "شیفتی"
+ }
  fun stageAt(y:Int,m:Int,d:Int):String{
   val target=String.format(Locale.US,"%04d-%02d-%02d",y,m+1,d)
   val allHistory=prefs.all.filterKeys{it.startsWith("cycle_")}.mapNotNull{(key,value)->
@@ -103,7 +112,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
   LazyVerticalGrid(columns=GridCells.Fixed(7),modifier=Modifier.weight(1f)){
    items(days){d->if(d==0)Spacer(Modifier.height(78.dp))else{
     val k=dayKey(year,month,d);val data=saved[k].orEmpty();val holiday=pc(year,month,d).get(Calendar.DAY_OF_WEEK)==Calendar.FRIDAY
-    val label=if(data.isNotBlank())data.substringBefore("|") else if(mode=="شیفتی")stageAt(year,month,d) else if(holiday)"تعطیل" else "روزکاری"
+    val dayMode=modeAt(year,month,d);val label=if(data.isNotBlank())data.substringBefore("|") else if(dayMode=="شیفتی")stageAt(year,month,d) else if(holiday)"تعطیل" else "روزکاری"
     val current=year==t.first&&month==t.second&&d==t.third
     Card(Modifier.padding(3.dp).height(78.dp).fillMaxWidth().clickable{selected=d;ex=data.substringBefore("|");note=data.substringAfter("|","")},shape=RoundedCornerShape(12.dp),colors=CardDefaults.cardColors(containerColor=if(current)Color(0xFFDCEAF4)else if(holiday)Color(0xFFFFEEEE)else if(label=="استراحت")Color(0xFFE9E9E9)else Color(0xFFF0F4F7))){
      Column(Modifier.fillMaxSize().padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
@@ -118,7 +127,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
  }
 }
 if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیات "+fa(selected)+" "+months[month])},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
- Text("وضعیت پیش‌فرض: "+if(mode=="شیفتی")stageAt(year,month,selected)else"روزکاری")
+ Text("وضعیت پیش‌فرض: "+if(modeAt(year,month,selected)=="شیفتی")stageAt(year,month,selected)else"روزکاری")
  OutlinedTextField(ex,{ex=it},label={Text("استثنا (مرخصی، مأموریت و...)")},singleLine=true)
  OutlinedTextField(note,{note=it},label={Text("یادداشت")},minLines=2)
 }},confirmButton={TextButton(onClick={prefs.edit().putString(dayKey(year,month,selected),if(ex.isBlank()&&note.isBlank())"" else ex+"|"+note).apply();refresh++;selected=0}){Text("ذخیره")}},dismissButton={TextButton(onClick={prefs.edit().remove(dayKey(year,month,selected)).apply();refresh++;selected=0}){Text("بازگشت به پیش‌فرض")}})
@@ -149,7 +158,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
   Text("روزهای کاری اداری (با ویرگول جدا کن)")
   OutlinedTextField(adminDays,{adminDays=it},minLines=2)
  }
- Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){listOf("شیفتی","اداری").forEach{s->FilterChip(selected=mode==s,onClick={mode=s;prefs.edit().putString("mode",s).apply()},label={Text(s)})}}
+ Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){listOf("شیفتی","اداری").forEach{s->FilterChip(selected=mode==s,onClick={mode=s},label={Text(s)})}}
  if(mode=="شیفتی"){
   Text("مراحل چرخه و تعداد روز")
   stages.forEachIndexed{i,s->Row(verticalAlignment=Alignment.CenterVertically){Text(s.name+" - "+fa(s.days)+" روز",Modifier.weight(1f));TextButton(onClick={if(stages.size>1)stages=stages.toMutableList().also{it.removeAt(i)}}){Text("حذف")}}}
@@ -163,6 +172,9 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
   Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){OutlinedTextField(applyY.toString(),{applyY=it.toIntOrNull()?:applyY},Modifier.weight(1f),label={Text("سال اعمال")});OutlinedTextField((applyM+1).toString(),{applyM=((it.toIntOrNull()?:applyM+1)-1).coerceIn(0,11)},Modifier.weight(1f),label={Text("ماه اعمال")});OutlinedTextField(applyD.toString(),{applyD=(it.toIntOrNull()?:applyD).coerceIn(1,31)},Modifier.weight(1f),label={Text("روز اعمال")})}
 }},confirmButton={TextButton(onClick={
  val editor=prefs.edit()
+ if(!prefs.contains("mode_initial")) editor.putString("mode_initial",prefs.getString("mode","شیفتی")?:"شیفتی")
+ editor.putString("mode_date_"+String.format(Locale.US,"%04d-%02d-%02d",applyY,applyM+1,applyD),mode)
+ editor.putString("mode",mode)
  val hasHistory=prefs.all.keys.any{it.startsWith("cycle_")}
  if(!hasHistory){editor.putString("cycle_"+String.format(Locale.US,"%04d-%02d-%02d",ay,am+1,ad),ay.toString()+","+ (am+1)+","+ad+"|"+(prefs.getString("stages",null)?:stages.joinToString(";"){"${it.name},${it.days}"}))}
  editor.putString("cycle_"+String.format(Locale.US,"%04d-%02d-%02d",applyY,applyM+1,applyD),ay.toString()+","+ (am+1)+","+ad+"|"+stages.joinToString(";"){"${it.name},${it.days}"})
