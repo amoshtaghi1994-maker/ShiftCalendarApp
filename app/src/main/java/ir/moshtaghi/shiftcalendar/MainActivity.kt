@@ -51,6 +51,9 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
  var mode by remember{mutableStateOf(prefs.getString("mode","")?:"")}
  var stages by remember{mutableStateOf<List<Stage>>(prefs.getString("stages",null)?.split(";")?.mapNotNull { item -> val p=item.split(","); if(p.size==2 && p[1].toIntOrNull()!=null) Stage(p[0],p[1].toInt().coerceAtLeast(1)) else null } ?: emptyList())}
  var ay by remember{mutableIntStateOf(prefs.getInt("ay",0))}
+ var anchorYearInput by remember{mutableStateOf(if(prefs.getInt("ay",0)>=1403)prefs.getInt("ay",0).toString() else "")}
+ var anchorMonthInput by remember{mutableStateOf(if(prefs.getInt("am",-1) in 0..11)(prefs.getInt("am",-1)+1).toString() else "")}
+ var anchorDayInput by remember{mutableStateOf(if(prefs.getInt("ad",0) in 1..31)prefs.getInt("ad",0).toString() else "")}
  var am by remember{mutableIntStateOf(prefs.getInt("am",-1))}
  var ad by remember{mutableIntStateOf(prefs.getInt("ad",0))}
  var applyY by remember{mutableIntStateOf(t.first)}
@@ -350,11 +353,19 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
   OutlinedTextField(newDays,{newDays=it.filter{c->c.isDigit()}},label={Text("تعداد روز")},singleLine=true)
   TextButton(onClick={val n=newDays.toIntOrNull();if(newName.isNotBlank()&&n!=null&&n>0){stages=stages+Stage(newName,n);newName="";newDays=""}}){Text("افزودن مرحله")}
   Text("تاریخ شروع چرخه")
-  Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){OutlinedTextField(ay.toString(),{ay=(it.toIntOrNull()?:ay).coerceIn(1403,1433)},Modifier.weight(1f),label={Text("سال")});OutlinedTextField((am+1).toString(),{am=((it.toIntOrNull()?:am+1)-1).coerceIn(0,11)},Modifier.weight(1f),label={Text("ماه")});OutlinedTextField(ad.toString(),{ad=(it.toIntOrNull()?:ad).coerceIn(1,31)},Modifier.weight(1f),label={Text("روز")})}
+  Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){OutlinedTextField(anchorYearInput,{anchorYearInput=it.filter{c->c.isDigit()};ay=anchorYearInput.toIntOrNull()?:0},Modifier.weight(1f),label={Text("سال")});OutlinedTextField(anchorMonthInput,{anchorMonthInput=it.filter{c->c.isDigit()};am=(anchorMonthInput.toIntOrNull()?.minus(1)?:-1).coerceIn(-1,11)},Modifier.weight(1f),label={Text("ماه")});OutlinedTextField(anchorDayInput,{anchorDayInput=it.filter{c->c.isDigit()};ad=anchorDayInput.toIntOrNull()?:0},Modifier.weight(1f),label={Text("روز")})}
  }
   Text("اعمال تغییرات از این تاریخ به بعد (گذشته تغییر نمی‌کند)")
   Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){OutlinedTextField(applyY.toString(),{applyY=(it.toIntOrNull()?:applyY).coerceIn(1403,1433)},Modifier.weight(1f),label={Text("سال اعمال")});OutlinedTextField((applyM+1).toString(),{applyM=((it.toIntOrNull()?:applyM+1)-1).coerceIn(0,11)},Modifier.weight(1f),label={Text("ماه اعمال")});OutlinedTextField(applyD.toString(),{applyD=(it.toIntOrNull()?:applyD).coerceIn(1,31)},Modifier.weight(1f),label={Text("روز اعمال")})}
 }},confirmButton={TextButton(onClick={
+ if(mode=="شیفتی" && (stages.isEmpty() || ay !in 1403..1433 || am !in 0..11 || ad !in 1..31)){
+ android.widget.Toast.makeText(context,"مراحل شیفت و تاریخ شروع را کامل وارد کن.",android.widget.Toast.LENGTH_LONG).show()
+ return@TextButton
+ }
+ if(mode=="اداری" && adminDays.isBlank()){
+ android.widget.Toast.makeText(context,"روزهای کاری اداری را وارد کن.",android.widget.Toast.LENGTH_LONG).show()
+ return@TextButton
+ }
  val editor=prefs.edit()
  if(!prefs.contains("mode_initial") && mode.isNotBlank()) editor.putString("mode_initial",mode)
  editor.putString("mode_date_"+String.format(Locale.US,"%04d-%02d-%02d",applyY,applyM+1,applyD),mode)
