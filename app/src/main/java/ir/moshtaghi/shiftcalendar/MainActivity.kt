@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import androidx.core.app.ActivityCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -218,7 +219,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
      dayEnd=parts.getOrNull(3).orEmpty()
      dayAlarmMode=parts.getOrNull(4)?.takeIf{it in listOf("پیش‌فرض","روشن","خاموش")} ?: "پیش‌فرض"
      dayAlarmTime=parts.getOrNull(5).orEmpty()
-    },shape=RoundedCornerShape(12.dp),colors=CardDefaults.cardColors(containerColor=if(current)Color(0xFFDCEAF4)else if(holiday)Color(0xFFFFEEEE)else if(dayMode=="شیفتی")stageColor else Color(0xFFF0F4F7))){
+    },shape=RoundedCornerShape(12.dp),colors=CardDefaults.cardColors(containerColor=if(current)Color(0xFFDCEAF4)else if(holiday)Color(0xFFFFEEEE)else if(dayMode=="شیفتی")stageColor else Color(0xFFF0F4F7)),border=if(data.isNotBlank())BorderStroke(1.dp,Color(0xFFB36B36))else null){
      Column(Modifier.fillMaxSize().padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
       Text(fa(d),fontWeight=if(current)FontWeight.ExtraBold else FontWeight.Medium,color=if(holiday)Color.Red else Color.Black)
       Text(label,style=MaterialTheme.typography.labelSmall,maxLines=1)
