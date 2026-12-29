@@ -47,6 +47,9 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
  var ay by remember{mutableIntStateOf(prefs.getInt("ay",1403))}
  var am by remember{mutableIntStateOf(prefs.getInt("am",9))}
  var ad by remember{mutableIntStateOf(prefs.getInt("ad",4))}
+ var applyY by remember{mutableIntStateOf(t.first)}
+ var applyM by remember{mutableIntStateOf(t.second)}
+ var applyD by remember{mutableIntStateOf(t.third)}
  var selected by remember{mutableIntStateOf(0)}
  var showSettings by remember{mutableStateOf(false)}
  var refresh by remember{mutableIntStateOf(0)}
@@ -63,11 +66,25 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
  val saved=remember(refresh){prefs.all.filterKeys{it.startsWith("day_")}.mapValues { entry -> entry.value as? String ?: "" }}
  fun dayKey(y:Int,m:Int,d:Int)="day_"+y+"_"+m+"_"+d
  fun stageAt(y:Int,m:Int,d:Int):String{
-  val diff=TimeUnit.MILLISECONDS.toDays(pc(y,m,d).timeInMillis-pc(ay,am,ad).timeInMillis).toInt()
-  val cycle=stages.sumOf{it.days.coerceAtLeast(1)}
+  val target=String.format(Locale.US,"%04d-%02d-%02d",y,m+1,d)
+  val history=prefs.all.filterKeys{it.startsWith("cycle_")}.mapNotNull{(key,value)->
+   val date=key.removePrefix("cycle_")
+   val raw=value as? String ?: return@mapNotNull null
+   if(date>target)return@mapNotNull null
+   val halves=raw.split("|",limit=2); if(halves.size!=2)return@mapNotNull null
+   val anchor=halves[0].split(",").mapNotNull{it.toIntOrNull()}
+   val parsed=halves[1].split(";").mapNotNull{item->val p=item.split(",");if(p.size==2&&p[1].toIntOrNull()!=null)Stage(p[0],p[1].toInt().coerceAtLeast(1))else null}
+   if(anchor.size!=3||parsed.isEmpty())null else Triple(date,anchor,parsed)
+  }.maxByOrNull{it.first}
+  val anchorY=history?.second?.get(0)?:ay
+  val anchorM=(history?.second?.get(1)?:am+1)-1
+  val anchorD=history?.second?.get(2)?:ad
+  val activeStages=history?.third?:stages
+  val diff=TimeUnit.MILLISECONDS.toDays(pc(y,m,d).timeInMillis-pc(anchorY,anchorM,anchorD).timeInMillis).toInt()
+  val cycle=activeStages.sumOf{it.days.coerceAtLeast(1)}
   var pos=((diff%cycle)+cycle)%cycle
-  for(s in stages){if(pos<s.days)return s.name;pos-=s.days}
-  return stages.first().name
+  for(s in activeStages){if(pos<s.days)return s.name;pos-=s.days}
+  return activeStages.first().name
  }
  val count=pc(year,month,1).getActualMaximum(Calendar.DAY_OF_MONTH)
  val offset=(pc(year,month,1).get(Calendar.DAY_OF_WEEK)+5)%7
@@ -141,8 +158,14 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
   Text("تاریخ شروع چرخه")
   Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){OutlinedTextField(ay.toString(),{ay=it.toIntOrNull()?:ay},Modifier.weight(1f),label={Text("سال")});OutlinedTextField((am+1).toString(),{am=((it.toIntOrNull()?:am+1)-1).coerceIn(0,11)},Modifier.weight(1f),label={Text("ماه")});OutlinedTextField(ad.toString(),{ad=(it.toIntOrNull()?:ad).coerceIn(1,31)},Modifier.weight(1f),label={Text("روز")})}
  }
+  Text("اعمال تغییرات از این تاریخ به بعد (گذشته تغییر نمی‌کند)")
+  Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){OutlinedTextField(applyY.toString(),{applyY=it.toIntOrNull()?:applyY},Modifier.weight(1f),label={Text("سال اعمال")});OutlinedTextField((applyM+1).toString(),{applyM=((it.toIntOrNull()?:applyM+1)-1).coerceIn(0,11)},Modifier.weight(1f),label={Text("ماه اعمال")});OutlinedTextField(applyD.toString(),{applyD=(it.toIntOrNull()?:applyD).coerceIn(1,31)},Modifier.weight(1f),label={Text("روز اعمال")})}
 }},confirmButton={TextButton(onClick={
- prefs.edit().putInt("ay",ay).putInt("am",am).putInt("ad",ad)
+ val editor=prefs.edit()
+ val hasHistory=prefs.all.keys.any{it.startsWith("cycle_")}
+ if(!hasHistory){editor.putString("cycle_"+String.format(Locale.US,"%04d-%02d-%02d",ay,am+1,ad),ay.toString()+","+ (am+1)+","+ad+"|"+(prefs.getString("stages",null)?:stages.joinToString(";"){"${it.name},${it.days}"}))}
+ editor.putString("cycle_"+String.format(Locale.US,"%04d-%02d-%02d",applyY,applyM+1,applyD),ay.toString()+","+ (am+1)+","+ad+"|"+stages.joinToString(";"){"${it.name},${it.days}"})
+ editor.putInt("ay",ay).putInt("am",am).putInt("ad",ad)
  .putString("stages",stages.joinToString(";") { "${it.name},${it.days}" })
  .putString("alarm_time",alarmTime).putBoolean("alarm_enabled",alarmEnabled)
  .putString("work_start",workStart).putString("work_end",workEnd)
