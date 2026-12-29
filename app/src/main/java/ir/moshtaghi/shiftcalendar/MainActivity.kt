@@ -66,6 +66,15 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
  var workEnd by remember{mutableStateOf(prefs.getString("work_end","15:00")?:"15:00")}
  var coworkerNames by remember{mutableStateOf(prefs.getString("coworkers","A,B,C")?:"A,B,C")}
  var memberPlansText by remember{mutableStateOf(prefs.getString("member_plans","A:صبح;B:عصر;C:شب")?:"A:صبح;B:عصر;C:شب")}
+ val memberPlans = remember(memberPlansText) {
+  memberPlansText.split(";").mapNotNull { line ->
+   val parts=line.split(":",limit=2)
+   if(parts.size!=2 || parts[0].isBlank()) null else {
+    val sequence=parts[1].split(">").map{it.trim()}.filter{it.isNotEmpty()}
+    if(sequence.isEmpty()) null else runCatching { ShiftMemberPlan(parts[0].trim(),sequence) }.getOrNull()
+   }
+  }
+ }
  var adminDays by remember{mutableStateOf(prefs.getString("admin_days","شنبه,یکشنبه,دوشنبه,سه‌شنبه,چهارشنبه")?:"شنبه,یکشنبه,دوشنبه,سه‌شنبه,چهارشنبه")}
  val saved=remember(refresh){prefs.all.filterKeys{it.startsWith("day_")}.mapValues { entry -> entry.value as? String ?: "" }}
  fun dayKey(y:Int,m:Int,d:Int)="day_"+y+"_"+m+"_"+d
@@ -154,6 +163,14 @@ if(showReports){
 }
 if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیات "+fa(selected)+" "+months[month])},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
  Text("وضعیت پیش‌فرض: "+if(modeAt(year,month,selected)=="شیفتی")stageAt(year,month,selected)else"روزکاری")
+ if(modeAt(year,month,selected)=="شیفتی" && memberPlans.isNotEmpty()) {
+  Divider()
+  Text("وضعیت شیفت همکاران",fontWeight=FontWeight.Bold)
+  memberPlans.forEach { member ->
+   val assigned=UnifiedShiftPlan.stageForDate(member,stages.map{ShiftStageDefinition(it.name,it.days)},ay,am,ad,year,month,selected)
+   Text(member.memberName+" : "+assigned)
+  }
+ }
  Text("نوع استثنا")
  Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
   listOf("مرخصی","ماموریت").forEach{kind->FilterChip(selected=ex==kind,onClick={ex=if(ex==kind)"" else kind},label={Text(kind)})}
@@ -186,7 +203,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
  }
  OutlinedTextField(alarmTime,{alarmTime=it},label={Text("ساعت آلارم (HH:mm)")},singleLine=true)
  Text("برنامه افراد و همکاران")
- Text("برای هر نفر یک خط بنویس: نام:شیفت. برای چرخشی، شیفت‌ها را با > جدا کن.")
+ Text("افراد را با ; جدا کن و برای هر نفر بنویس: نام:شیفت. برای چرخشی، شیفت‌ها را با > جدا کن.")
  OutlinedTextField(memberPlansText,{memberPlansText=it},minLines=3,maxLines=5,label={Text("مثال: علی:صبح>شب>استراحت\nرضا:عصر")})
  Text("یک شیفت = ثابت؛ چند شیفت = چرخشی. می‌توانی افراد ثابت و چرخشی را کنار هم داشته باشی.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.secondary)
  Text("گروه‌ها / همکاران (با ویرگول جدا کن)")
