@@ -355,8 +355,9 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
  val selectedMode=modeAt(year,month,selected)
  val selectedStage=if(selectedMode=="شیفتی")stageInfoAt(year,month,selected) else null
  Text("وضعیت پیش‌فرض: "+if(selectedMode=="شیفتی")selectedStage?.name?:"تنظیم‌نشده" else "روزکاری")
- val effectiveStart=dayStart.ifBlank{if(selectedMode=="شیفتی")selectedStage?.startTime.orEmpty() else workStart}
- val effectiveEnd=dayEnd.ifBlank{if(selectedMode=="شیفتی")selectedStage?.endTime.orEmpty() else workEnd}
+ val selectedAdminConfig=adminConfigAt(year,month,selected)
+ val effectiveStart=dayStart.ifBlank{if(selectedMode=="شیفتی")selectedStage?.startTime.orEmpty() else selectedAdminConfig.getOrNull(1).orEmpty()}
+ val effectiveEnd=dayEnd.ifBlank{if(selectedMode=="شیفتی")selectedStage?.endTime.orEmpty() else selectedAdminConfig.getOrNull(2).orEmpty()}
  if(selectedStage?.name!="استراحت" && effectiveStart.isNotBlank() && effectiveEnd.isNotBlank()) Text("ساعت حضور: "+effectiveStart+" تا "+effectiveEnd)
  val dayEvents=personalEvents.filter{it.day==selected && (it.kind=="ماهانه" || (it.kind=="سالانه" && it.month==month+1))}
  if(dayEvents.isNotEmpty()){Text("مناسبت‌های این روز",fontWeight=FontWeight.Bold);dayEvents.forEach{Text("• "+it.title+" ("+it.kind+")",color=Color(0xFF8A4B9D))}}
