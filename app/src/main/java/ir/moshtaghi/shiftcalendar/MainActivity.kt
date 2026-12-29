@@ -90,6 +90,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
  var newDays by remember{mutableStateOf("")}
  var alarmEnabled by remember{mutableStateOf(prefs.getBoolean("alarm_enabled",false))}
  var alarmTime by remember{mutableStateOf(prefs.getString("alarm_time","")?:"")}
+ var alarmPauseDays by remember{mutableStateOf("")}
  var workStart by remember{mutableStateOf(prefs.getString("work_start","")?:"")}
  var workEnd by remember{mutableStateOf(prefs.getString("work_end","")?:"")}
  var coworkerNames by remember{mutableStateOf(prefs.getString("coworkers","")?:"")}
@@ -415,6 +416,19 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
  }
  OutlinedTextField(alarmTime,{alarmTime=it},label={Text("ساعت آلارم (HH:mm)")},singleLine=true)
  }
+ Text("توقف موقت آلارم")
+ Row(horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically){
+  OutlinedTextField(alarmPauseDays,{alarmPauseDays=it.filter{c->c.isDigit()}},Modifier.weight(1f),label={Text("مدت توقف به روز")},singleLine=true)
+  TextButton(onClick={
+   val days=enDigits(alarmPauseDays).toIntOrNull()
+   if(days!=null && days in 1..30){
+    prefs.edit().putLong("alarm_pause_until",System.currentTimeMillis()+TimeUnit.DAYS.toMillis(days.toLong())).apply()
+    WorkAlarm.cancel(context);WorkAlarm.scheduleNext(context)
+    android.widget.Toast.makeText(context,"آلارم موقتاً متوقف شد.",android.widget.Toast.LENGTH_LONG).show()
+   }
+  }){Text("اعمال")}
+ }
+ TextButton(onClick={prefs.edit().putLong("alarm_pause_until",0L).apply();WorkAlarm.scheduleNext(context);alarmPauseDays=""}){Text("لغو توقف موقت")}
  Text("برنامه افراد و همکاران")
  Text("افراد را با ; جدا کن و برای هر نفر بنویس: نام:شیفت. برای چرخشی، شیفت‌ها را با > جدا کن.")
  OutlinedTextField(memberPlansText,{memberPlansText=it},minLines=3,maxLines=5,label={Text("مثال: علی:صبح>شب>استراحت\nرضا:عصر")})
