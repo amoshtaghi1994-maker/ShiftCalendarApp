@@ -4,6 +4,7 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <application android:allowBackup="false" android:supportsRtl="true" android:label="تقویم کاری من" android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity android:name=".AlarmChallengeActivity" android:exported="false" android:excludeFromRecents="true" android:launchMode="singleTop" />
         <activity android:name=".MainActivity" android:exported="true">
