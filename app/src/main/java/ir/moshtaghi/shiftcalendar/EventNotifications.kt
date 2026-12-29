@@ -29,7 +29,7 @@ object EventNotifications {
         }
         val newIds = mutableListOf<Int>()
         raw.split(";").forEachIndexed { eventIndex, line ->
-            if (line.isBlank()) return@forEachIndexedIndexed
+            if (line.isBlank()) return@forEachIndexed
             val p = line.split("~")
             if (p.size < 5) return@forEachIndexed
             val title = p[0]
