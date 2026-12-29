@@ -117,7 +117,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
    val parsed=halves[1].split(";").mapNotNull{item->val p=item.split(",");if(p.size==2&&p[1].toIntOrNull()!=null)Stage(p[0],p[1].toInt().coerceAtLeast(1))else null}
    if(anchor.size!=3||parsed.isEmpty())null else Triple(date,anchor,parsed)
   }
-  val history=allHistory.filter{it.first<=target}.maxByOrNull{it.first}?:allHistory.minByOrNull{it.first}
+  val history=allHistory.filter{it.first<=target}.maxByOrNull{it.first}
   if(history==null && (ay<1403 || am !in 0..11 || ad !in 1..31 || stages.isEmpty())) return "تنظیم‌نشده"
   val anchorY=history?.second?.get(0)?:ay
   val anchorM=(history?.second?.get(1)?:am+1)-1
