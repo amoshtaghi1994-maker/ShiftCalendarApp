@@ -115,6 +115,7 @@ object WorkAlarm {
                 set(Calendar.HOUR_OF_DAY,0);set(Calendar.MINUTE,0);set(Calendar.SECOND,0);set(Calendar.MILLISECOND,0)
             }
             val y=cal.get(Calendar.YEAR);val m=cal.get(Calendar.MONTH);val d=cal.get(Calendar.DAY_OF_MONTH)
+            if(modeForDate(prefs,y,m,d)!="اداری") continue
             val config=adminConfigForDate(prefs,y,m,d)
             val days=config.getOrNull(0).orEmpty().split(",").map{it.trim()}.filter{it.isNotBlank()}.toSet()
             val enabled=config.getOrNull(3)=="1"
@@ -206,6 +207,7 @@ object WorkAlarm {
         var normalNext:Long?=null
         for(offset in 0..740) {
             val date=PersianCalendar(Locale("fa","IR")).apply { timeInMillis=now; add(Calendar.DAY_OF_MONTH,offset) }
+            if(modeForDate(prefs,date.get(Calendar.YEAR),date.get(Calendar.MONTH),date.get(Calendar.DAY_OF_MONTH))!="شیفتی") continue
             val override=dayAlarmOverride(prefs,date.get(Calendar.YEAR),date.get(Calendar.MONTH),date.get(Calendar.DAY_OF_MONTH))
             if(override.first=="خاموش") continue
             val stage=stageForDate(prefs,date.get(Calendar.YEAR),date.get(Calendar.MONTH),date.get(Calendar.DAY_OF_MONTH))
