@@ -301,7 +301,10 @@ if(showSwapDialog && selected>0) AlertDialog(
   Text("برنامه تو از تاریخ انتخاب‌شده به بعد با برنامه این همکار جایگزین می‌شود. روزهای گذشته تغییر نمی‌کنند.")
   memberPlans.forEach{member->
    OutlinedButton(onClick={
-    val replacementStages=member.sequence.map{name->stages.firstOrNull{it.name==name}?:Stage(name,1)}
+    val memberStage=UnifiedShiftPlan.stageForDate(member,stages.map{ShiftStageDefinition(it.name,it.days)},ay,am,ad,year,month,selected)
+    val startIndex=member.sequence.indexOf(memberStage).coerceAtLeast(0)
+    val orderedSequence=member.sequence.drop(startIndex)+member.sequence.take(startIndex)
+    val replacementStages=orderedSequence.map{name->stages.firstOrNull{it.name==name}?:Stage(name,1)}
     val anchor="${year},${month+1},${selected}"
     val raw=replacementStages.joinToString(";"){"${it.name.replace(","," ")},${it.days},${enDigits(it.startTime)},${enDigits(it.endTime)},${if(it.alarmEnabled)"1" else "0"},${enDigits(it.alarmTime)},${it.colorHex}"}
     prefs.edit().putString("cycle_"+String.format(Locale.US,"%04d-%02d-%02d",year,month+1,selected),anchor+"|"+raw).apply()
