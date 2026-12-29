@@ -413,7 +413,8 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
   }
   OutlinedTextField(newName,{newName=it},label={Text("نام مرحله جدید")},singleLine=true)
   OutlinedTextField(newDays,{newDays=it.filter{c->c.isDigit()}},label={Text("تعداد روز")},singleLine=true)
-  TextButton(onClick={val n=newDays.toIntOrNull();if(newName.isNotBlank()&&n!=null&&n>0){stages=stages+Stage(newName,n);newName="";newDays=""}}){Text("افزودن مرحله")}
+  TextButton(onClick={val n=newDays.toIntOrNull();val stageName=newName.trim().replace(","," ").replace(";"," ");if(stageName.isNotBlank()&&n!=null&&n>0){stages=stages+Stage(stageName,n);newName="";newDays=""}}){Text("افزودن مرحله")}
+  TextButton(onClick={newName="استراحت"}){Text("افزودن مرحله استراحت")}
   Text("تاریخ شروع چرخه")
   Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){OutlinedTextField(anchorYearInput,{anchorYearInput=it.filter{c->c.isDigit()};ay=anchorYearInput.toIntOrNull()?:0},Modifier.weight(1f),label={Text("سال")});OutlinedTextField(anchorMonthInput,{anchorMonthInput=it.filter{c->c.isDigit()};am=(anchorMonthInput.toIntOrNull()?.minus(1)?:-1).coerceIn(-1,11)},Modifier.weight(1f),label={Text("ماه")});OutlinedTextField(anchorDayInput,{anchorDayInput=it.filter{c->c.isDigit()};ad=anchorDayInput.toIntOrNull()?:0},Modifier.weight(1f),label={Text("روز")})}
  }
