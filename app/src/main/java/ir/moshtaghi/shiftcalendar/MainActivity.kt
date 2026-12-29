@@ -35,7 +35,7 @@ private fun fa(n:Int)=n.toString().map { "۰۱۲۳۴۵۶۷۸۹"[it-'0'] }.joinTo
 private fun pc(y:Int,m:Int,d:Int)=PersianCalendar(Locale("fa","IR")).apply { clear(); set(Calendar.YEAR,y); set(Calendar.MONTH,m); set(Calendar.DAY_OF_MONTH,d); set(Calendar.HOUR_OF_DAY,12) }
 private fun today():Triple<Int,Int,Int>{ val c=PersianCalendar(Locale("fa","IR")); return Triple(c.get(Calendar.YEAR),c.get(Calendar.MONTH),c.get(Calendar.DAY_OF_MONTH)) }
 private data class Stage(val name:String,val days:Int)
-private data class PersonalEvent(val title:String,val kind:String,val year:Int,val month:Int,val day:Int)
+private data class PersonalEvent(val title:String,val kind:String,val year:Int,val month:Int,val day:Int,val notify:Boolean=false,val offsets:String="",val time:String="09:00")
 class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);setContent{CalendarApp()}} }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -63,6 +63,11 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
   var eventYear by remember{mutableStateOf(t.first.toString())}
   var eventMonth by remember{mutableStateOf((t.second+1).toString())}
   var eventDay by remember{mutableStateOf(t.third.toString())}
+ var eventNotify by remember{mutableStateOf(false)}
+ var eventReminder1 by remember{mutableStateOf(true)}
+ var eventReminder3 by remember{mutableStateOf(false)}
+ var eventReminder0 by remember{mutableStateOf(false)}
+ var eventReminderTime by remember{mutableStateOf("09:00")}
  var refresh by remember{mutableIntStateOf(0)}
  var ex by remember{mutableStateOf("")}
  var note by remember{mutableStateOf("")}
@@ -85,7 +90,8 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
  }
  var adminDays by remember{mutableStateOf(prefs.getString("admin_days","")?:"")}
  val saved=remember(refresh){prefs.all.filterKeys{it.startsWith("day_")}.mapValues { entry -> entry.value as? String ?: "" }}
-  val personalEvents=remember(refresh){(prefs.getString("personal_events","")?: "").split(";").mapNotNull{raw->val p=raw.split("~");if(p.size==5)runCatching{PersonalEvent(p[0],p[1],p[2].toInt(),p[3].toInt(),p[4].toInt())}.getOrNull()else null}}
+  val personalEvents=remember(refresh){(prefs.getString("personal_events","")?: "").split(";").mapNotNull{raw->val p=raw.split("~");if(p.size>=5)runCatching{PersonalEvent(p[0],p[1],p[2].toInt(),p[3].toInt(),p[4].toInt(),p.getOrNull(5)=="1",p.getOrNull(6).orEmpty(),p.getOrNull(7)?:"09:00")}.getOrNull()else null}}
+ LaunchedEffect(refresh){EventNotifications.sync(context,prefs.getString("personal_events","")?: "")}
  fun dayKey(y:Int,m:Int,d:Int)="day_"+y+"_"+m+"_"+d
  fun modeAt(y:Int,m:Int,d:Int):String {
   val target=String.format(Locale.US,"%04d-%02d-%02d",y,m+1,d)
@@ -169,14 +175,29 @@ if(showEvents) AlertDialog(
   }
   if(eventKind=="سالانه") OutlinedTextField(eventMonth,{eventMonth=it.filter{c->c.isDigit()}},label={Text("ماه (۱ تا ۱۲)")},singleLine=true)
   OutlinedTextField(eventDay,{eventDay=it.filter{c->c.isDigit()}},label={Text(if(eventKind=="ماهانه")"روز هر ماه" else "روز")},singleLine=true)
+  Divider()
+  Row(verticalAlignment=Alignment.CenterVertically){Checkbox(checked=eventNotify,onCheckedChange={eventNotify=it});Text("برای این مناسبت نوتیفیکیشن بده")}
+  if(eventNotify){
+   Text("زمان‌های یادآوری (می‌توانی چند مورد را انتخاب کنی)")
+   Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
+    FilterChip(selected=eventReminder3,onClick={eventReminder3=!eventReminder3},label={Text("۳ روز قبل")})
+    FilterChip(selected=eventReminder1,onClick={eventReminder1=!eventReminder1},label={Text("۱ روز قبل")})
+    FilterChip(selected=eventReminder0,onClick={eventReminder0=!eventReminder0},label={Text("روز مناسبت")})
+   }
+   OutlinedTextField(eventReminderTime,{eventReminderTime=it},label={Text("ساعت یادآوری (HH:mm)")},singleLine=true)
+  }
   Button(onClick={
    val d=eventDay.toIntOrNull()?:0
    val m=eventMonth.toIntOrNull()?:1
    if(eventTitle.isNotBlank() && d in 1..31 && (eventKind=="ماهانه" || m in 1..12)){
     val clean=eventTitle.replace("~"," ").replace(";"," ")
-    val item=PersonalEvent(clean,eventKind,0,if(eventKind=="ماهانه")0 else m,d)
+    val offsets=listOf(if(eventReminder3)"3" else "",if(eventReminder1)"1" else "",if(eventReminder0)"0" else "").filter{it.isNotBlank()}.joinToString(",")
+    val validTime=eventReminderTime.matches(Regex("\\d{2}:\\d{2}")) && (eventReminderTime.substringBefore(":").toIntOrNull() in 0..23) && (eventReminderTime.substringAfter(":").toIntOrNull() in 0..59)
+    if(eventNotify && (offsets.isBlank() || !validTime)) return@Button
+    val item=PersonalEvent(clean,eventKind,0,if(eventKind=="ماهانه")0 else m,d,eventNotify,offsets,if(validTime)eventReminderTime else "09:00")
     val updated=personalEvents+item
-    prefs.edit().putString("personal_events",updated.joinToString(";"){it.title+"~"+it.kind+"~"+it.year+"~"+it.month+"~"+it.day}).apply()
+    prefs.edit().putString("personal_events",updated.joinToString(";"){listOf(it.title,it.kind,it.year.toString(),it.month.toString(),it.day.toString(),if(it.notify)"1" else "0",it.offsets,it.time).joinToString("~")}).apply()
+    if(eventNotify && android.os.Build.VERSION.SDK_INT>=33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED && context is Activity) ActivityCompat.requestPermissions(context,arrayOf(Manifest.permission.POST_NOTIFICATIONS),992)
     refresh++;eventTitle="";eventDay=""
    }
   },modifier=Modifier.fillMaxWidth()){Text("ثبت مناسبت")}
@@ -186,7 +207,7 @@ if(showEvents) AlertDialog(
     Text(item.title+" ـ "+item.kind+" ـ "+(if(item.kind=="ماهانه")"روز "+fa(item.day)+" هر ماه" else fa(item.day)+" "+months[item.month-1]),Modifier.weight(1f),style=MaterialTheme.typography.bodySmall)
     TextButton(onClick={
      val updated=personalEvents.toMutableList().also{it.removeAt(index)}
-     prefs.edit().putString("personal_events",updated.joinToString(";"){it.title+"~"+it.kind+"~"+it.year+"~"+it.month+"~"+it.day}).apply();refresh++
+     prefs.edit().putString("personal_events",updated.joinToString(";"){listOf(it.title,it.kind,it.year.toString(),it.month.toString(),it.day.toString(),if(it.notify)"1" else "0",it.offsets,it.time).joinToString("~")}).apply();refresh++
     }){Text("حذف")}
    }
   }
