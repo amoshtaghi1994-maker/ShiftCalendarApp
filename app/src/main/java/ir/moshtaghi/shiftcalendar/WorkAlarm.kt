@@ -18,6 +18,8 @@ object WorkAlarm {
     const val PREFS = "shift_calendar"
     const val CHANNEL = "work_alarm"
     const val ACTION_STOP = "ir.moshtaghi.shiftcalendar.STOP_ALARM"
+    private const val ACTION_RESUME = "ir.moshtaghi.shiftcalendar.RESUME_ALARM"
+    private const val REQUEST_RESUME = 704
     private const val REQUEST_ALARM = 701
     private const val REQUEST_STOP = 702
 
@@ -67,8 +69,12 @@ object WorkAlarm {
     fun scheduleNext(context:Context) {
         val prefs=context.getSharedPreferences(PREFS,Context.MODE_PRIVATE)
         cancelPending(context)
-        if(!isEnabled(context)) return
+        cancelResume(context)
         val now=System.currentTimeMillis()
+        val pauseUntil=prefs.getLong("alarm_pause_until",0L)
+        if(pauseUntil>now){scheduleResume(context,pauseUntil);return}
+        if(pauseUntil>0L)prefs.edit().putLong("alarm_pause_until",0L).apply()
+        if(!isEnabled(context)) return
         val mode=prefs.getString("mode","") ?: ""
         val next=if(mode=="اداری") nextAdmin(prefs,now) else nextShift(prefs,now)
         if(next!=null) scheduleAt(context,next)
@@ -188,6 +194,23 @@ object WorkAlarm {
         return listOfNotNull(normalNext,exceptionNext).minOrNull()
     }
 
+    private fun scheduleResume(context:Context,at:Long) {
+        val intent=Intent(context,WorkAlarmReceiver::class.java).setAction(ACTION_RESUME)
+        val pi=PendingIntent.getBroadcast(context,REQUEST_RESUME,intent,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val manager=context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        try {
+            if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.M) manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,pi)
+            else manager.setExact(AlarmManager.RTC_WAKEUP,at,pi)
+        } catch (_:SecurityException) {
+            manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,pi)
+        }
+    }
+
+    private fun cancelResume(context:Context) {
+        val pi=PendingIntent.getBroadcast(context,REQUEST_RESUME,Intent(context,WorkAlarmReceiver::class.java).setAction(ACTION_RESUME),PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
+        if(pi!=null)(context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pi)
+    }
+
     private fun cancelPending(context:Context) {
         val pi=PendingIntent.getBroadcast(context,REQUEST_ALARM,Intent(context,WorkAlarmReceiver::class.java),PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
         if(pi!=null) (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pi)
@@ -195,6 +218,7 @@ object WorkAlarm {
 
     fun cancel(context:Context) {
         cancelPending(context)
+        cancelResume(context)
         context.getSystemService(NotificationManager::class.java).cancel(71)
     }
 
@@ -235,6 +259,11 @@ class WorkAlarmReceiver:BroadcastReceiver() {
     override fun onReceive(context:Context,intent:Intent?) {
         if(intent?.action==WorkAlarm.ACTION_STOP) {
             context.startActivity(Intent(context,AlarmChallengeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
+            return
+        }
+        if(intent?.action==WorkAlarm.ACTION_RESUME) {
+            context.getSharedPreferences(WorkAlarm.PREFS,Context.MODE_PRIVATE).edit().putLong("alarm_pause_until",0L).apply()
+            WorkAlarm.scheduleNext(context)
             return
         }
         if(!WorkAlarm.isEnabled(context)) return
