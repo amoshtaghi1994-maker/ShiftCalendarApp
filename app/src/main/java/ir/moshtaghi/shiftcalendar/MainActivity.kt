@@ -342,7 +342,11 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
   }
   if(dayAlarmMode=="روشن") OutlinedTextField(dayAlarmTime,{dayAlarmTime=it},label={Text("ساعت آلارم (HH:mm)")},singleLine=true)
  }
-}},confirmButton={TextButton(onClick={prefs.edit().putString(dayKey(year,month,selected),if(ex.isBlank()&&note.isBlank())"" else ex+"|"+note).apply();refresh++;selected=0}){Text("ذخیره")}},dismissButton={TextButton(onClick={prefs.edit().remove(dayKey(year,month,selected)).apply();refresh++;selected=0}){Text("بازگشت به پیش‌فرض")}})
+}},confirmButton={TextButton(onClick={val validOverride=dayAlarmMode!="روشن" || validClock(dayAlarmTime)
+ val validHours=(dayStart.isBlank() || validClock(dayStart)) && (dayEnd.isBlank() || validClock(dayEnd))
+ if(!validOverride || !validHours){android.widget.Toast.makeText(context,"ساعت‌ها را با قالب HH:mm وارد کن.",android.widget.Toast.LENGTH_LONG).show();return@TextButton}
+ val value=listOf(ex.replace("|"," "),note.replace("|"," "),dayStart,dayEnd,dayAlarmMode,dayAlarmTime).joinToString("|")
+ prefs.edit().putString(dayKey(year,month,selected),if(ex.isBlank()&&note.isBlank()&&dayStart.isBlank()&&dayEnd.isBlank()&&dayAlarmMode=="پیش‌فرض")"" else value).apply();refresh++;WorkAlarm.scheduleNext(context);selected=0}){Text("ذخیره")}},dismissButton={TextButton(onClick={prefs.edit().remove(dayKey(year,month,selected)).apply();refresh++;WorkAlarm.scheduleNext(context);selected=0}){Text("بازگشت به پیش‌فرض")}})
 if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("تنظیمات برنامه")},text={Column(Modifier.heightIn(max=520.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(7.dp)){
  Text("نوع برنامه")
  Divider()
