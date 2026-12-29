@@ -186,7 +186,9 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
     val weekday=pc(year,month,d).get(Calendar.DAY_OF_WEEK)
     val weekdayName=when(weekday){Calendar.SUNDAY->"یکشنبه";Calendar.MONDAY->"دوشنبه";Calendar.TUESDAY->"سه‌شنبه";Calendar.WEDNESDAY->"چهارشنبه";Calendar.THURSDAY->"پنجشنبه";Calendar.FRIDAY->"جمعه";else->"شنبه"}
     val dayMode=modeAt(year,month,d)
-    val holiday=if(dayMode=="اداری") !adminDays.split(",").map{it.trim()}.contains(weekdayName) else weekday==Calendar.FRIDAY
+    val dateKey=String.format(Locale.US,"%04d-%02d-%02d",year,month+1,d)
+    val officialHoliday=adminHolidays.split(",").map{it.trim()}.contains(dateKey)
+    val holiday=officialHoliday || if(dayMode=="اداری") !adminDays.split(",").map{it.trim()}.contains(weekdayName) else weekday==Calendar.FRIDAY
     val label=if(data.substringBefore("|").isNotBlank())data.substringBefore("|") else if(dayMode=="شیفتی")stageAt(year,month,d) else if(adminDays.isBlank())"تنظیم‌نشده" else if(holiday)"تعطیل" else "روزکاری"
     val current=year==t.first&&month==t.second&&d==t.third
     val stageColor=stageInfoAt(year,month,d)?.colorHex?.let{runCatching{Color(android.graphics.Color.parseColor(it))}.getOrNull()}?:Color(0xFFF0F4F7)
@@ -385,6 +387,8 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
   Text("روزهای کاری اداری (با ویرگول جدا کن)")
   OutlinedTextField(adminDays,{adminDays=it},minLines=2)
  }
+ Text("تعطیلات رسمی و سازمانی (تاریخ‌ها را با کاما جدا کن؛ نمونه: ۱۴۰۵-۰۱-۰۱)")
+ OutlinedTextField(adminHolidays,{adminHolidays=it},minLines=2)
  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){listOf("شیفتی","اداری").forEach{s->FilterChip(selected=mode==s,onClick={mode=s},label={Text(s)})}}
  if(mode=="شیفتی"){
   Text("مراحل چرخه و تعداد روز")
@@ -446,7 +450,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
  editor.putString("stages",stages.joinToString(";") { "${it.name.replace(","," ")},${it.days},${it.startTime},${it.endTime},${if(it.alarmEnabled)"1" else "0"},${it.alarmTime},${it.colorHex}" })
  .putString("alarm_time",alarmTime).putBoolean("alarm_enabled",mode=="اداری" && alarmEnabled && validClock(alarmTime))
  .putString("work_start",workStart).putString("work_end",workEnd)
- .putString("coworkers",coworkerNames).putString("member_plans",memberPlansText).putString("admin_days",adminDays).apply()
+ .putString("coworkers",coworkerNames).putString("member_plans",memberPlansText).putString("admin_days",adminDays).putString("admin_holidays",adminHolidays).apply()
  val wantsAlarm=(mode=="اداری" && alarmEnabled) || (mode=="شیفتی" && stages.any{it.alarmEnabled}) || prefs.all.any{(key,value)->key.startsWith("day_") && (value as? String)?.split("|")?.let{it.getOrNull(4)=="روشن"}==true}
  if(wantsAlarm && android.os.Build.VERSION.SDK_INT>=33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED && context is Activity) ActivityCompat.requestPermissions(context,arrayOf(Manifest.permission.POST_NOTIFICATIONS),993)
  WorkAlarm.scheduleNext(context)
