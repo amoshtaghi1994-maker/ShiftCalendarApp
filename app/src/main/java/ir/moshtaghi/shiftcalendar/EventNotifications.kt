@@ -49,8 +49,10 @@ object EventNotifications {
         prefs.edit().putString(IDS_KEY, newIds.distinct().joinToString(",")).apply()
     }
 
+    private fun enDigits(value:String)=value.map{if(it in '۰'..'۹') ('0'.code+(it.code-'۰'.code)).toChar() else it}.joinToString("")
+
     private fun nextTime(kind: String, month: Int, day: Int, offset: Int, time: String): Long? {
-        val parts = time.split(":")
+        val parts = enDigits(time).split(":")
         val hour = parts.getOrNull(0)?.toIntOrNull()?.takeIf { it in 0..23 } ?: 9
         val minute = parts.getOrNull(1)?.toIntOrNull()?.takeIf { it in 0..59 } ?: 0
         val now = System.currentTimeMillis()
