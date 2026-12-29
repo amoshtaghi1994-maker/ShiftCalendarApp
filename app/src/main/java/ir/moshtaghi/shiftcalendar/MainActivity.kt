@@ -331,7 +331,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
    prefs.edit().putBoolean("alarm_enabled",enabled).putString("alarm_time",alarmTime).apply()
    if(enabled && alarmTime.matches(Regex("\\d{2}:\\d{2}"))){
     if(android.os.Build.VERSION.SDK_INT>=33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED && context is Activity) ActivityCompat.requestPermissions(context,arrayOf(Manifest.permission.POST_NOTIFICATIONS),991)
-    try{WorkAlarm.schedule(context,alarmTime)}catch(_:SecurityException){android.widget.Toast.makeText(context,"مجوز آلارم دقیق را از تنظیمات اندروید فعال کن.",android.widget.Toast.LENGTH_LONG).show()}
+    try{WorkAlarm.scheduleNext(context)}catch(_:SecurityException){android.widget.Toast.makeText(context,"مجوز آلارم دقیق را از تنظیمات اندروید فعال کن.",android.widget.Toast.LENGTH_LONG).show()}
    }else WorkAlarm.cancel(context)
   })
   Text("فعال باشد")
@@ -403,7 +403,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
  .putString("alarm_time",alarmTime).putBoolean("alarm_enabled",mode=="اداری" && alarmEnabled && validClock(alarmTime))
  .putString("work_start",workStart).putString("work_end",workEnd)
  .putString("coworkers",coworkerNames).putString("member_plans",memberPlansText).putString("admin_days",adminDays).apply()
- if(mode=="اداری" && alarmEnabled && validClock(alarmTime))try{WorkAlarm.schedule(context,alarmTime)}catch(_:SecurityException){}
+ WorkAlarm.scheduleNext(context)
  editor.putBoolean("onboarding_complete",true).apply()
  showModeChoice=false
  showSettings=false
