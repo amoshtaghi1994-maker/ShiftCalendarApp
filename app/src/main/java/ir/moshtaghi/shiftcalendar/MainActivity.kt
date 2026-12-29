@@ -66,6 +66,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
   var eventYear by remember{mutableStateOf(t.first.toString())}
   var eventMonth by remember{mutableStateOf((t.second+1).toString())}
   var eventDay by remember{mutableStateOf(t.third.toString())}
+ var editingEventIndex by remember{mutableIntStateOf(-1)}
  var eventNotify by remember{mutableStateOf(false)}
  var eventReminder1 by remember{mutableStateOf(true)}
  var eventReminder3 by remember{mutableStateOf(false)}
@@ -226,16 +227,28 @@ if(showEvents) AlertDialog(
     val validTime=eventReminderTime.matches(Regex("\\d{2}:\\d{2}")) && (eventReminderTime.substringBefore(":").toIntOrNull()?.let{it in 0..23} == true) && (eventReminderTime.substringAfter(":").toIntOrNull()?.let{it in 0..59} == true)
     if(eventNotify && (offsets.isBlank() || !validTime)) return@Button
     val item=PersonalEvent(clean,eventKind,0,if(eventKind=="ماهانه")0 else m,d,eventNotify,offsets,if(validTime)eventReminderTime else "09:00")
-    val updated=personalEvents+item
+    val updated=if(editingEventIndex in personalEvents.indices) personalEvents.toMutableList().also{it[editingEventIndex]=item} else personalEvents+item
     prefs.edit().putString("personal_events",updated.joinToString(";"){listOf(it.title,it.kind,it.year.toString(),it.month.toString(),it.day.toString(),if(it.notify)"1" else "0",it.offsets,it.time).joinToString("~")}).apply()
     if(eventNotify && android.os.Build.VERSION.SDK_INT>=33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED && context is Activity) ActivityCompat.requestPermissions(context,arrayOf(Manifest.permission.POST_NOTIFICATIONS),992)
-    refresh++;eventTitle="";eventDay=""
+    refresh++;eventTitle="";eventDay="";editingEventIndex=-1
    }
-  },modifier=Modifier.fillMaxWidth()){Text("ثبت مناسبت")}
+  },modifier=Modifier.fillMaxWidth()){Text(if(editingEventIndex>=0)"ذخیره تغییرات" else "ثبت مناسبت")}
   Divider()
   personalEvents.forEachIndexed{index,item->
    Row(verticalAlignment=Alignment.CenterVertically){
     Text(item.title+" ـ "+item.kind+" ـ "+(if(item.kind=="ماهانه")"روز "+fa(item.day)+" هر ماه" else fa(item.day)+" "+months[item.month-1]),Modifier.weight(1f),style=MaterialTheme.typography.bodySmall)
+    TextButton(onClick={
+     editingEventIndex=index
+     eventTitle=item.title
+     eventKind=item.kind
+     eventMonth=if(item.month in 1..12)item.month.toString() else (t.second+1).toString()
+     eventDay=item.day.toString()
+     eventNotify=item.notify
+     eventReminder3=item.offsets.split(",").contains("3")
+     eventReminder1=item.offsets.split(",").contains("1")
+     eventReminder0=item.offsets.split(",").contains("0")
+     eventReminderTime=item.time
+    }){Text("ویرایش")}
     TextButton(onClick={
      val updated=personalEvents.toMutableList().also{it.removeAt(index)}
      prefs.edit().putString("personal_events",updated.joinToString(";"){listOf(it.title,it.kind,it.year.toString(),it.month.toString(),it.day.toString(),if(it.notify)"1" else "0",it.offsets,it.time).joinToString("~")}).apply();refresh++
