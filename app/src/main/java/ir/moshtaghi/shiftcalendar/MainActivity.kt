@@ -9,6 +9,7 @@ import androidx.core.app.ActivityCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -111,8 +112,12 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
   Row(Modifier.fillMaxWidth()){week.forEach{Text(it,Modifier.weight(1f),fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)}}
   LazyVerticalGrid(columns=GridCells.Fixed(7),modifier=Modifier.weight(1f)){
    items(days){d->if(d==0)Spacer(Modifier.height(78.dp))else{
-    val k=dayKey(year,month,d);val data=saved[k].orEmpty();val holiday=pc(year,month,d).get(Calendar.DAY_OF_WEEK)==Calendar.FRIDAY
-    val dayMode=modeAt(year,month,d);val label=if(data.isNotBlank())data.substringBefore("|") else if(dayMode=="شیفتی")stageAt(year,month,d) else if(holiday)"تعطیل" else "روزکاری"
+    val k=dayKey(year,month,d);val data=saved[k].orEmpty()
+    val weekday=pc(year,month,d).get(Calendar.DAY_OF_WEEK)
+    val weekdayName=when(weekday){Calendar.SUNDAY->"یکشنبه";Calendar.MONDAY->"دوشنبه";Calendar.TUESDAY->"سه‌شنبه";Calendar.WEDNESDAY->"چهارشنبه";Calendar.THURSDAY->"پنجشنبه";Calendar.FRIDAY->"جمعه";else->"شنبه"}
+    val dayMode=modeAt(year,month,d)
+    val holiday=if(dayMode=="اداری") !adminDays.split(",").map{it.trim()}.contains(weekdayName) else weekday==Calendar.FRIDAY
+    val label=if(data.isNotBlank())data.substringBefore("|") else if(dayMode=="شیفتی")stageAt(year,month,d) else if(holiday)"تعطیل" else "روزکاری"
     val current=year==t.first&&month==t.second&&d==t.third
     Card(Modifier.padding(3.dp).height(78.dp).fillMaxWidth().clickable{selected=d;ex=data.substringBefore("|");note=data.substringAfter("|","")},shape=RoundedCornerShape(12.dp),colors=CardDefaults.cardColors(containerColor=if(current)Color(0xFFDCEAF4)else if(holiday)Color(0xFFFFEEEE)else if(label=="استراحت")Color(0xFFE9E9E9)else Color(0xFFF0F4F7))){
      Column(Modifier.fillMaxSize().padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
@@ -131,7 +136,7 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
  OutlinedTextField(ex,{ex=it},label={Text("استثنا (مرخصی، مأموریت و...)")},singleLine=true)
  OutlinedTextField(note,{note=it},label={Text("یادداشت")},minLines=2)
 }},confirmButton={TextButton(onClick={prefs.edit().putString(dayKey(year,month,selected),if(ex.isBlank()&&note.isBlank())"" else ex+"|"+note).apply();refresh++;selected=0}){Text("ذخیره")}},dismissButton={TextButton(onClick={prefs.edit().remove(dayKey(year,month,selected)).apply();refresh++;selected=0}){Text("بازگشت به پیش‌فرض")}})
-if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("تنظیمات برنامه")},text={Column(verticalArrangement=Arrangement.spacedBy(7.dp)){
+if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("تنظیمات برنامه")},text={Column(Modifier.heightIn(max=520.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(7.dp)){
  Text("نوع برنامه")
  Divider()
  Text("ساعت‌های پیش‌فرض حضور")
