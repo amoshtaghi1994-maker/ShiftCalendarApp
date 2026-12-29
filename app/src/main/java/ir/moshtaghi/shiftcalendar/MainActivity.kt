@@ -338,7 +338,7 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
  }
  OutlinedTextField(ex,{ex=it},label={Text("نوع دلخواه / ویرایش استثنا")},singleLine=true)
  OutlinedTextField(note,{note=it},label={Text("یادداشت")},minLines=2)
- if(ex.isNotBlank()){
+ if(ex.isNotBlank() || dayStart.isNotBlank() || dayEnd.isNotBlank() || dayAlarmMode!="پیش‌فرض"){
   Text("ساعت حضور این روز (اختیاری)")
   Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){
    OutlinedTextField(dayStart,{dayStart=it},Modifier.weight(1f),label={Text("شروع HH:mm")},singleLine=true)
