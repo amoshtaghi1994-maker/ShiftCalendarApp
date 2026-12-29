@@ -202,9 +202,11 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
     val weekdayName=when(weekday){Calendar.SUNDAY->"یکشنبه";Calendar.MONDAY->"دوشنبه";Calendar.TUESDAY->"سه‌شنبه";Calendar.WEDNESDAY->"چهارشنبه";Calendar.THURSDAY->"پنجشنبه";Calendar.FRIDAY->"جمعه";else->"شنبه"}
     val dayMode=modeAt(year,month,d)
     val dateKey=String.format(Locale.US,"%04d-%02d-%02d",year,month+1,d)
+    val adminConfig=adminConfigAt(year,month,d)
+    val dayAdminDays=adminConfig.getOrNull(0).orEmpty()
     val officialHoliday=adminHolidays.split(",").map{enDigits(it.trim())}.contains(dateKey)
-    val holiday=officialHoliday || if(dayMode=="اداری") !adminDays.split(",").map{it.trim()}.contains(weekdayName) else weekday==Calendar.FRIDAY
-    val label=if(data.substringBefore("|").isNotBlank())data.substringBefore("|") else if(dayMode=="شیفتی")stageAt(year,month,d) else if(adminDays.isBlank())"تنظیم‌نشده" else if(holiday)"تعطیل" else "روزکاری"
+    val holiday=officialHoliday || if(dayMode=="اداری") !dayAdminDays.split(",").map{it.trim()}.contains(weekdayName) else weekday==Calendar.FRIDAY
+    val label=if(data.substringBefore("|").isNotBlank())data.substringBefore("|") else if(dayMode=="اداری" && dayAdminDays.isBlank())"تنظیم‌نشده" else if(holiday)"تعطیل" else if(dayMode=="شیفتی")stageAt(year,month,d) else "روزکاری"
     val current=year==t.first&&month==t.second&&d==t.third
     val stageColor=stageInfoAt(year,month,d)?.colorHex?.let{runCatching{Color(android.graphics.Color.parseColor(it))}.getOrNull()}?:Color(0xFFF0F4F7)
     Card(Modifier.padding(3.dp).height(78.dp).fillMaxWidth().clickable{
