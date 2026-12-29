@@ -38,6 +38,7 @@ object WorkAlarm {
         val prefs=context.getSharedPreferences(PREFS,Context.MODE_PRIVATE)
         return when(prefs.getString("mode","")) {
             "اداری" -> (prefs.getBoolean("alarm_enabled",false) && validTime(prefs.getString("alarm_time","") ?: "")) ||
+                prefs.all.any{(key,value)->key.startsWith("admin_config_") && (value as? String)?.split("~")?.let{it.getOrNull(3)=="1" && validTime(it.getOrNull(4).orEmpty())}==true} ||
                 prefs.all.any{(key,value)->key.startsWith("day_") && (value as? String)?.split("|")?.let{it.getOrNull(4)=="روشن" && validTime(it.getOrNull(5).orEmpty())}==true}
             "شیفتی" -> {
                 val current=(prefs.getString("stages","") ?: "")
