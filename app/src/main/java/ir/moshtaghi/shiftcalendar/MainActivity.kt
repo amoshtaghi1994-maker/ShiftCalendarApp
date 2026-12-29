@@ -122,13 +122,14 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
    if(anchor.size!=3||parsed.isEmpty())null else Triple(date,anchor,parsed)
   }
   val history=allHistory.filter{it.first<=target}.maxByOrNull{it.first}
+  if(history==null && allHistory.isNotEmpty()) return "تنظیم‌نشده"
   if(history==null && (ay<1403 || am !in 0..11 || ad !in 1..31 || stages.isEmpty())) return "تنظیم‌نشده"
   val anchorY=history?.second?.get(0)?:ay
   val anchorM=(history?.second?.get(1)?:am+1)-1
   val anchorD=history?.second?.get(2)?:ad
   val activeStages=history?.third?:stages
   val diff=TimeUnit.MILLISECONDS.toDays(pc(y,m,d).timeInMillis-pc(anchorY,anchorM,anchorD).timeInMillis).toInt()
-  if(activeStages.isEmpty()) return "تنظیم‌نشده"
+  if(diff<0 || activeStages.isEmpty()) return "تنظیم‌نشده"
   val cycle=activeStages.sumOf{it.days.coerceAtLeast(1)}
   if(cycle<=0) return "تنظیم‌نشده"
   var pos=((diff%cycle)+cycle)%cycle
