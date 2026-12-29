@@ -23,8 +23,10 @@ object WorkAlarm {
 
     private data class StageAlarm(val name:String,val days:Int,val enabled:Boolean,val time:String)
 
+    private fun enDigits(value:String)=value.map{if(it in '۰'..'۹') ('0'.code+(it.code-'۰'.code)).toChar() else it}.joinToString("")
+
     private fun validTime(time:String):Boolean {
-        val p=time.split(":")
+        val p=enDigits(time).split(":")
         val h=p.getOrNull(0)?.toIntOrNull() ?: return false
         val m=p.getOrNull(1)?.toIntOrNull() ?: return false
         return p.size==2 && h in 0..23 && m in 0..59
@@ -82,7 +84,7 @@ object WorkAlarm {
         val days=(prefs.getString("admin_days","") ?: "").split(",").map{it.trim()}.filter{it.isNotBlank()}.toSet()
         val defaultEnabled=prefs.getBoolean("alarm_enabled",false)
         val time=prefs.getString("alarm_time","") ?: ""
-        val parts=if(validTime(time)) time.split(":").map{it.toInt()} else listOf(0,0)
+        val parts=if(validTime(time)) enDigits(time).split(":").map{it.toInt()} else listOf(0,0)
         if(!defaultEnabled || !validTime(time) || days.isEmpty()) return nextExceptionAlarm(prefs,now)
         for(offset in 0..370) {
             val cal=PersianCalendar(Locale("fa","IR")).apply {
@@ -98,7 +100,7 @@ object WorkAlarm {
             val override=dayAlarmOverride(prefs,cal.get(Calendar.YEAR),cal.get(Calendar.MONTH),cal.get(Calendar.DAY_OF_MONTH))
             if(override.first=="خاموش") continue
             if(override.first=="روشن" && validTime(override.second)) {
-                val custom=override.second.split(":").map{it.toInt()}
+                val custom=enDigits(override.second).split(":").map{it.toInt()}
                 cal.set(Calendar.HOUR_OF_DAY,custom[0]);cal.set(Calendar.MINUTE,custom[1]);cal.set(Calendar.SECOND,0);cal.set(Calendar.MILLISECOND,0)
                 if(cal.timeInMillis>now) return cal.timeInMillis
                 continue
@@ -116,7 +118,7 @@ object WorkAlarm {
             if(date.size!=3 || parts.getOrNull(4)!="روشن") return@mapNotNull null
             val time=parts.getOrNull(5).orEmpty()
             if(!validTime(time)) return@mapNotNull null
-            val hm=time.split(":").map{it.toInt()}
+            val hm=enDigits(time).split(":").map{it.toInt()}
             val cal=PersianCalendar(Locale("fa","IR")).apply {
                 clear();set(Calendar.YEAR,date[0]);set(Calendar.MONTH,date[1]-1);set(Calendar.DAY_OF_MONTH,date[2])
                 set(Calendar.HOUR_OF_DAY,hm[0]);set(Calendar.MINUTE,hm[1]);set(Calendar.SECOND,0);set(Calendar.MILLISECOND,0)
@@ -179,7 +181,7 @@ object WorkAlarm {
                 stage==null || stage.name=="استراحت" || !stage.enabled || !validTime(stage.time) -> continue
                 else -> stage.time
             }
-            val p=time.split(":").map{it.toInt()}
+            val p=enDigits(time).split(":").map{it.toInt()}
             date.set(Calendar.HOUR_OF_DAY,p[0]);date.set(Calendar.MINUTE,p[1]);date.set(Calendar.SECOND,0);date.set(Calendar.MILLISECOND,0)
             if(date.timeInMillis>now){normalNext=date.timeInMillis;break}
         }
