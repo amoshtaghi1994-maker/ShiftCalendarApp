@@ -363,12 +363,12 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
  val dayEvents=personalEvents.filter{it.day==selected && (it.kind=="ماهانه" || (it.kind=="سالانه" && it.month==month+1))}
  if(dayEvents.isNotEmpty()){Text("مناسبت‌های این روز",fontWeight=FontWeight.Bold);dayEvents.forEach{Text("• "+it.title+" ("+it.kind+")",color=Color(0xFF8A4B9D))}}
  TextButton(onClick={editingEventIndex=-1;eventTitle="";eventNotify=false;eventReminder1=false;eventReminder3=false;eventReminder0=false;eventReminderTime="";eventYear=year.toString();eventMonth=(month+1).toString();eventDay=selected.toString();showEvents=true}){Text("افزودن مناسبت برای این روز")}
- if(modeAt(year,month,selected)=="شیفتی" && memberPlans.isNotEmpty()) {
+ if(memberPlans.isNotEmpty()) {
   Divider()
-  TextButton(onClick={showSwapDialog=true}){Text("جابه‌جایی شیفت با همکار از این تاریخ به بعد")}
+  if(modeAt(year,month,selected)=="شیفتی") TextButton(onClick={showSwapDialog=true}){Text("جابه‌جایی شیفت با همکار از این تاریخ به بعد")}
   Text("وضعیت شیفت همکاران",fontWeight=FontWeight.Bold)
   memberPlans.forEach { member ->
-   val assigned=UnifiedShiftPlan.stageForDate(member,stages.map{ShiftStageDefinition(it.name,it.days)},ay,am,ad,year,month,selected)
+   val assigned=if(member.sequence.size==1) member.sequence.first() else if(ay in 1403..1433 && am in 0..11 && ad in 1..31) UnifiedShiftPlan.stageForDate(member,stages.map{ShiftStageDefinition(it.name,it.days)},ay,am,ad,year,month,selected) else "تنظیم‌نشده"
    Text(member.memberName+" : "+assigned)
   }
  }
