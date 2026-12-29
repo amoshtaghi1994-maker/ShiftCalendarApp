@@ -490,6 +490,12 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
  Text("افراد را با ; جدا کن و برای هر نفر بنویس: نام:شیفت. برای چرخشی، شیفت‌ها را با > جدا کن.")
  OutlinedTextField(memberPlansText,{memberPlansText=it},minLines=3,maxLines=5,label={Text("مثال: علی:صبح>شب>استراحت\nرضا:عصر")})
  Text("یک شیفت = ثابت؛ چند شیفت = چرخشی. می‌توانی افراد ثابت و چرخشی را کنار هم داشته باشی.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.secondary)
+ Text("تاریخ شروع برنامه چرخشی همکاران (اگر خالی باشد، از تاریخ شروع شیفت خودت استفاده می‌شود)")
+ Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){
+  OutlinedTextField(memberAnchorYear,{memberAnchorYear=enDigits(it).filter{c->c.isDigit()}},Modifier.weight(1f),label={Text("سال")},singleLine=true)
+  OutlinedTextField(memberAnchorMonth,{memberAnchorMonth=enDigits(it).filter{c->c.isDigit()}},Modifier.weight(1f),label={Text("ماه")},singleLine=true)
+  OutlinedTextField(memberAnchorDay,{memberAnchorDay=enDigits(it).filter{c->c.isDigit()}},Modifier.weight(1f),label={Text("روز")},singleLine=true)
+ }
  Text("گروه‌ها / همکاران (با ویرگول جدا کن)")
  OutlinedTextField(coworkerNames,{coworkerNames=it},singleLine=true)
  if(mode=="اداری"){
