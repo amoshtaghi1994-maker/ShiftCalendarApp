@@ -156,6 +156,44 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
   Text("حالت برنامه: "+if(mode.isBlank())"انتخاب‌نشده" else mode,Modifier.align(Alignment.CenterHorizontally),color=MaterialTheme.colorScheme.primary)
  }
 }
+
+if(showEvents) AlertDialog(
+ onDismissRequest={showEvents=false},
+ title={Text("مناسبت‌های شخصی")},
+ text={Column(Modifier.heightIn(max=500.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
+  Text("مناسبت سالانه مثل تولد و سالگرد ازدواج یا ماهانه مثل سررسید وام و قسط ثبت کن.")
+  OutlinedTextField(eventTitle,{eventTitle=it},label={Text("عنوان مناسبت")},singleLine=true)
+  Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+   FilterChip(selected=eventKind=="سالانه",onClick={eventKind="سالانه"},label={Text("سالانه")})
+   FilterChip(selected=eventKind=="ماهانه",onClick={eventKind="ماهانه"},label={Text("ماهانه")})
+  }
+  if(eventKind=="سالانه") OutlinedTextField(eventMonth,{eventMonth=it.filter{c->c.isDigit()}},label={Text("ماه (۱ تا ۱۲)")},singleLine=true)
+  OutlinedTextField(eventDay,{eventDay=it.filter{c->c.isDigit()}},label={Text(if(eventKind=="ماهانه")"روز هر ماه" else "روز")},singleLine=true)
+  Button(onClick={
+   val d=eventDay.toIntOrNull()?:0
+   val m=eventMonth.toIntOrNull()?:1
+   if(eventTitle.isNotBlank() && d in 1..31 && (eventKind=="ماهانه" || m in 1..12)){
+    val clean=eventTitle.replace("~"," ").replace(";"," ")
+    val item=PersonalEvent(clean,eventKind,0,if(eventKind=="ماهانه")0 else m,d)
+    val updated=personalEvents+item
+    prefs.edit().putString("personal_events",updated.joinToString(";"){it.title+"~"+it.kind+"~"+it.year+"~"+it.month+"~"+it.day}).apply()
+    refresh++;eventTitle="";eventDay=""
+   }
+  },modifier=Modifier.fillMaxWidth()){Text("ثبت مناسبت")}
+  Divider()
+  personalEvents.forEachIndexed{index,item->
+   Row(verticalAlignment=Alignment.CenterVertically){
+    Text(item.title+" ـ "+item.kind+" ـ "+(if(item.kind=="ماهانه")"روز "+fa(item.day)+" هر ماه" else fa(item.day)+" "+months[item.month-1]),Modifier.weight(1f),style=MaterialTheme.typography.bodySmall)
+    TextButton(onClick={
+     val updated=personalEvents.toMutableList().also{it.removeAt(index)}
+     prefs.edit().putString("personal_events",updated.joinToString(";"){it.title+"~"+it.kind+"~"+it.year+"~"+it.month+"~"+it.day}).apply();refresh++
+    }){Text("حذف")}
+   }
+  }
+ }},
+ confirmButton={TextButton(onClick={showEvents=false}){Text("بستن")}}
+)
+
 if(showModeChoice) AlertDialog(
  onDismissRequest={},
  title={Text("کدام حالت کاری مد نظر شماست؟")},
