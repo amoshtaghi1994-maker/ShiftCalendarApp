@@ -39,7 +39,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
  var year by remember{mutableIntStateOf(t.first)}
  var month by remember{mutableIntStateOf(t.second)}
  var mode by remember{mutableStateOf(prefs.getString("mode","شیفتی")?:"شیفتی")}
- var stages by remember{mutableStateOf(listOf(Stage("صبح",4),Stage("شب",4),Stage("استراحت",4)))}
+ var stages by remember{mutableStateOf(prefs.getString("stages",null)?.split(";")?.mapNotNull { item -> val p=item.split(","); if(p.size==2 && p[1].toIntOrNull()!=null) Stage(p[0],p[1].toInt().coerceAtLeast(1)) else null }?.takeIf { it.isNotEmpty() } ?: listOf(Stage("صبح",4),Stage("شب",4),Stage("استراحت",4)))}
  var ay by remember{mutableIntStateOf(prefs.getInt("ay",1403))}
  var am by remember{mutableIntStateOf(prefs.getInt("am",9))}
  var ad by remember{mutableIntStateOf(prefs.getInt("ad",4))}
@@ -106,7 +106,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
   Text("تاریخ شروع چرخه")
   Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){OutlinedTextField(ay.toString(),{ay=it.toIntOrNull()?:ay},Modifier.weight(1f),label={Text("سال")});OutlinedTextField((am+1).toString(),{am=((it.toIntOrNull()?:am+1)-1).coerceIn(0,11)},Modifier.weight(1f),label={Text("ماه")});OutlinedTextField(ad.toString(),{ad=(it.toIntOrNull()?:ad).coerceIn(1,31)},Modifier.weight(1f),label={Text("روز")})}
  }
-}},confirmButton={TextButton(onClick={prefs.edit().putInt("ay",ay).putInt("am",am).putInt("ad",ad).apply();showSettings=false}){Text("ذخیره")}})
+}},confirmButton={TextButton(onClick={prefs.edit().putInt("ay",ay).putInt("am",am).putInt("ad",ad).putString("stages",stages.joinToString(";") { "${it.name},${it.days}" }).apply();showSettings=false}){Text("ذخیره")}})
 }
 }
 }
