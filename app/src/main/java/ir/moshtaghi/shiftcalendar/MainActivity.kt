@@ -44,16 +44,17 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
  val t=today()
  var year by remember{mutableIntStateOf(t.first)}
  var month by remember{mutableIntStateOf(t.second)}
- var mode by remember{mutableStateOf(prefs.getString("mode","شیفتی")?:"شیفتی")}
- var stages by remember{mutableStateOf(prefs.getString("stages",null)?.split(";")?.mapNotNull { item -> val p=item.split(","); if(p.size==2 && p[1].toIntOrNull()!=null) Stage(p[0],p[1].toInt().coerceAtLeast(1)) else null }?.takeIf { it.isNotEmpty() } ?: listOf(Stage("صبح",4),Stage("شب",4),Stage("استراحت",4)))}
- var ay by remember{mutableIntStateOf(prefs.getInt("ay",1403))}
- var am by remember{mutableIntStateOf(prefs.getInt("am",9))}
- var ad by remember{mutableIntStateOf(prefs.getInt("ad",4))}
+ var mode by remember{mutableStateOf(prefs.getString("mode","")?:"")}
+ var stages by remember{mutableStateOf(prefs.getString("stages",null)?.split(";")?.mapNotNull { item -> val p=item.split(","); if(p.size==2 && p[1].toIntOrNull()!=null) Stage(p[0],p[1].toInt().coerceAtLeast(1)) else null } ?: emptyList())}
+ var ay by remember{mutableIntStateOf(prefs.getInt("ay",0))}
+ var am by remember{mutableIntStateOf(prefs.getInt("am",-1))}
+ var ad by remember{mutableIntStateOf(prefs.getInt("ad",0))}
  var applyY by remember{mutableIntStateOf(t.first)}
  var applyM by remember{mutableIntStateOf(t.second)}
  var applyD by remember{mutableIntStateOf(t.third)}
  var selected by remember{mutableIntStateOf(0)}
  var showSettings by remember{mutableStateOf(false)}
+ var showModeChoice by remember{mutableStateOf(!prefs.getBoolean("onboarding_complete",false))}
  var showReports by remember{mutableStateOf(false)}
  var refresh by remember{mutableIntStateOf(0)}
  var ex by remember{mutableStateOf("")}
@@ -61,11 +62,11 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
  var newName by remember{mutableStateOf("")}
  var newDays by remember{mutableStateOf("4")}
  var alarmEnabled by remember{mutableStateOf(prefs.getBoolean("alarm_enabled",false))}
- var alarmTime by remember{mutableStateOf(prefs.getString("alarm_time","06:00")?:"06:00")}
- var workStart by remember{mutableStateOf(prefs.getString("work_start","07:00")?:"07:00")}
- var workEnd by remember{mutableStateOf(prefs.getString("work_end","15:00")?:"15:00")}
- var coworkerNames by remember{mutableStateOf(prefs.getString("coworkers","A,B,C")?:"A,B,C")}
- var memberPlansText by remember{mutableStateOf(prefs.getString("member_plans","A:صبح;B:عصر;C:شب")?:"A:صبح;B:عصر;C:شب")}
+ var alarmTime by remember{mutableStateOf(prefs.getString("alarm_time","")?:"")}
+ var workStart by remember{mutableStateOf(prefs.getString("work_start","")?:"")}
+ var workEnd by remember{mutableStateOf(prefs.getString("work_end","")?:"")}
+ var coworkerNames by remember{mutableStateOf(prefs.getString("coworkers","")?:"")}
+ var memberPlansText by remember{mutableStateOf(prefs.getString("member_plans","")?:"")}
  val memberPlans = remember(memberPlansText) {
   memberPlansText.split(";").mapNotNull { line ->
    val parts=line.split(":",limit=2)
@@ -75,7 +76,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
    }
   }
  }
- var adminDays by remember{mutableStateOf(prefs.getString("admin_days","شنبه,یکشنبه,دوشنبه,سه‌شنبه,چهارشنبه")?:"شنبه,یکشنبه,دوشنبه,سه‌شنبه,چهارشنبه")}
+ var adminDays by remember{mutableStateOf(prefs.getString("admin_days","")?:"")}
  val saved=remember(refresh){prefs.all.filterKeys{it.startsWith("day_")}.mapValues { entry -> entry.value as? String ?: "" }}
  fun dayKey(y:Int,m:Int,d:Int)="day_"+y+"_"+m+"_"+d
  fun modeAt(y:Int,m:Int,d:Int):String {
@@ -99,18 +100,21 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
    if(anchor.size!=3||parsed.isEmpty())null else Triple(date,anchor,parsed)
   }
   val history=allHistory.filter{it.first<=target}.maxByOrNull{it.first}?:allHistory.minByOrNull{it.first}
+  if(history==null && (ay<1403 || am !in 0..11 || ad !in 1..31 || stages.isEmpty())) return "تنظیم‌نشده"
   val anchorY=history?.second?.get(0)?:ay
   val anchorM=(history?.second?.get(1)?:am+1)-1
   val anchorD=history?.second?.get(2)?:ad
   val activeStages=history?.third?:stages
   val diff=TimeUnit.MILLISECONDS.toDays(pc(y,m,d).timeInMillis-pc(anchorY,anchorM,anchorD).timeInMillis).toInt()
+  if(activeStages.isEmpty()) return "تنظیم‌نشده"
   val cycle=activeStages.sumOf{it.days.coerceAtLeast(1)}
+  if(cycle<=0) return "تنظیم‌نشده"
   var pos=((diff%cycle)+cycle)%cycle
   for(s in activeStages){if(pos<s.days)return s.name;pos-=s.days}
   return activeStages.first().name
  }
  val count=pc(year,month,1).getActualMaximum(Calendar.DAY_OF_MONTH)
- val offset=(pc(year,month,1).get(Calendar.DAY_OF_WEEK)+5)%7
+ val offset=pc(year,month,1).get(Calendar.DAY_OF_WEEK)%7
  val days=(0 until offset).map{0}+(1..count).toList()
  MaterialTheme(colorScheme=lightColorScheme(primary=Color(0xFF245B80))){
  CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Rtl){
@@ -129,7 +133,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
     val weekdayName=when(weekday){Calendar.SUNDAY->"یکشنبه";Calendar.MONDAY->"دوشنبه";Calendar.TUESDAY->"سه‌شنبه";Calendar.WEDNESDAY->"چهارشنبه";Calendar.THURSDAY->"پنجشنبه";Calendar.FRIDAY->"جمعه";else->"شنبه"}
     val dayMode=modeAt(year,month,d)
     val holiday=if(dayMode=="اداری") !adminDays.split(",").map{it.trim()}.contains(weekdayName) else weekday==Calendar.FRIDAY
-    val label=if(data.isNotBlank())data.substringBefore("|") else if(dayMode=="شیفتی")stageAt(year,month,d) else if(holiday)"تعطیل" else "روزکاری"
+    val label=if(data.isNotBlank())data.substringBefore("|") else if(dayMode=="شیفتی")stageAt(year,month,d) else if(adminDays.isBlank())"تنظیم‌نشده" else if(holiday)"تعطیل" else "روزکاری"
     val current=year==t.first&&month==t.second&&d==t.third
     Card(Modifier.padding(3.dp).height(78.dp).fillMaxWidth().clickable{selected=d;ex=data.substringBefore("|");note=data.substringAfter("|","")},shape=RoundedCornerShape(12.dp),colors=CardDefaults.cardColors(containerColor=if(current)Color(0xFFDCEAF4)else if(holiday)Color(0xFFFFEEEE)else if(label=="استراحت")Color(0xFFE9E9E9)else Color(0xFFF0F4F7))){
      Column(Modifier.fillMaxSize().padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
@@ -140,7 +144,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
     }
    }}
   }
-  Text("حالت برنامه: "+mode,Modifier.align(Alignment.CenterHorizontally),color=MaterialTheme.colorScheme.primary)
+  Text("حالت برنامه: "+if(mode.isBlank())"انتخاب‌نشده" else mode,Modifier.align(Alignment.CenterHorizontally),color=MaterialTheme.colorScheme.primary)
  }
 }
 if(showReports){
@@ -226,18 +230,20 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
   Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){OutlinedTextField(applyY.toString(),{applyY=(it.toIntOrNull()?:applyY).coerceIn(1403,1433)},Modifier.weight(1f),label={Text("سال اعمال")});OutlinedTextField((applyM+1).toString(),{applyM=((it.toIntOrNull()?:applyM+1)-1).coerceIn(0,11)},Modifier.weight(1f),label={Text("ماه اعمال")});OutlinedTextField(applyD.toString(),{applyD=(it.toIntOrNull()?:applyD).coerceIn(1,31)},Modifier.weight(1f),label={Text("روز اعمال")})}
 }},confirmButton={TextButton(onClick={
  val editor=prefs.edit()
- if(!prefs.contains("mode_initial")) editor.putString("mode_initial",prefs.getString("mode","شیفتی")?:"شیفتی")
+ if(!prefs.contains("mode_initial") && mode.isNotBlank()) editor.putString("mode_initial",mode)
  editor.putString("mode_date_"+String.format(Locale.US,"%04d-%02d-%02d",applyY,applyM+1,applyD),mode)
  editor.putString("mode",mode)
  val hasHistory=prefs.all.keys.any{it.startsWith("cycle_")}
  if(!hasHistory){editor.putString("cycle_"+String.format(Locale.US,"%04d-%02d-%02d",ay,am+1,ad),ay.toString()+","+ (am+1)+","+ad+"|"+(prefs.getString("stages",null)?:stages.joinToString(";"){"${it.name},${it.days}"}))}
  editor.putString("cycle_"+String.format(Locale.US,"%04d-%02d-%02d",applyY,applyM+1,applyD),ay.toString()+","+ (am+1)+","+ad+"|"+stages.joinToString(";"){"${it.name},${it.days}"})
- editor.putInt("ay",ay).putInt("am",am).putInt("ad",ad)
+ if(ay>=1403 && am in 0..11 && ad in 1..31) editor.putInt("ay",ay).putInt("am",am).putInt("ad",ad)
  .putString("stages",stages.joinToString(";") { "${it.name},${it.days}" })
- .putString("alarm_time",alarmTime).putBoolean("alarm_enabled",alarmEnabled)
+ .putString("alarm_time",alarmTime).putBoolean("alarm_enabled",alarmEnabled && alarmTime.matches(Regex("\\d{2}:\\d{2}")))
  .putString("work_start",workStart).putString("work_end",workEnd)
  .putString("coworkers",coworkerNames).putString("member_plans",memberPlansText).putString("admin_days",adminDays).apply()
  if(alarmEnabled)try{WorkAlarm.schedule(context,alarmTime)}catch(_:SecurityException){}
+ editor.putBoolean("onboarding_complete",true).apply()
+ showModeChoice=false
  showSettings=false
 }){Text("ذخیره")}})
 }
