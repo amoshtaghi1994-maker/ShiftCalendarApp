@@ -36,23 +36,28 @@ object WorkAlarm {
 
     fun isEnabled(context:Context):Boolean {
         val prefs=context.getSharedPreferences(PREFS,Context.MODE_PRIVATE)
-        return when(prefs.getString("mode","")) {
-            "اداری" -> (prefs.getBoolean("alarm_enabled",false) && validTime(prefs.getString("alarm_time","") ?: "")) ||
-                prefs.all.any{(key,value)->key.startsWith("admin_config_") && (value as? String)?.split("~")?.let{it.getOrNull(3)=="1" && validTime(it.getOrNull(4).orEmpty())}==true} ||
-                prefs.all.any{(key,value)->key.startsWith("day_") && (value as? String)?.split("|")?.let{it.getOrNull(4)=="روشن" && validTime(it.getOrNull(5).orEmpty())}==true}
-            "شیفتی" -> {
-                val current=(prefs.getString("stages","") ?: "")
-                val histories=prefs.all.filterKeys{it.startsWith("cycle_")}.values.mapNotNull{it as? String}
-                val stageAlarm=(listOf(current)+histories.mapNotNull{it.substringAfter("|",missingDelimiterValue="").takeIf{v->v.isNotBlank()}}).any{raw->
-                    raw.split(";").any { row ->
-                        val p=row.split(",")
-                        p.size>=6 && p[4]=="1" && validTime(p[5]) && p[0]!="استراحت"
-                    }
-                }
-                stageAlarm || prefs.all.any{(key,value)->key.startsWith("day_") && (value as? String)?.split("|")?.let{it.getOrNull(4)=="روشن" && validTime(it.getOrNull(5).orEmpty())}==true}
+        val adminAlarm=(prefs.getBoolean("alarm_enabled",false) && validTime(prefs.getString("alarm_time","") ?: "")) ||
+            prefs.all.any{(key,value)->key.startsWith("admin_config_") && (value as? String)?.split("~")?.let{it.getOrNull(3)=="1" && validTime(it.getOrNull(4).orEmpty())}==true}
+        val current=(prefs.getString("stages","") ?: "")
+        val histories=prefs.all.filterKeys{it.startsWith("cycle_")}.values.mapNotNull{it as? String}
+        val shiftAlarm=(listOf(current)+histories.mapNotNull{it.substringAfter("|",missingDelimiterValue="").takeIf{v->v.isNotBlank()}}).any{raw->
+            raw.split(";").any { row ->
+                val p=row.split(",")
+                p.size>=6 && p[4]=="1" && validTime(p[5]) && p[0]!="استراحت"
             }
-            else -> false
         }
+        val exceptionAlarm=prefs.all.any{(key,value)->key.startsWith("day_") && (value as? String)?.split("|")?.let{it.getOrNull(4)=="روشن" && validTime(it.getOrNull(5).orEmpty())}==true}
+        return adminAlarm || shiftAlarm || exceptionAlarm
+    }
+
+    private fun modeForDate(prefs:android.content.SharedPreferences,y:Int,m:Int,d:Int):String {
+        val target=String.format(Locale.US,"%04d-%02d-%02d",y,m+1,d)
+        val entries=prefs.all.filterKeys{it.startsWith("mode_date_")}.mapNotNull{(key,value)->
+            val date=key.removePrefix("mode_date_")
+            val mode=value as? String ?: return@mapNotNull null
+            if(date<=target) date to mode else null
+        }
+        return entries.maxByOrNull{it.first}?.second ?: prefs.getString("mode_initial",prefs.getString("mode","") ?: "") ?: ""
     }
 
     private fun scheduleAt(context:Context, at:Long) {
