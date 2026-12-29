@@ -353,7 +353,7 @@ if(showSwapDialog && selected>0) AlertDialog(
   Text("برنامه تو از تاریخ انتخاب‌شده به بعد با برنامه این همکار جایگزین می‌شود. روزهای گذشته تغییر نمی‌کنند.")
   memberPlans.forEach{member->
    OutlinedButton(onClick={
-    val memberStage=UnifiedShiftPlan.stageForDate(member,stages.map{ShiftStageDefinition(it.name,it.days)},ay,am,ad,year,month,selected)
+    val memberStage=if(coworkerAy in 1403..1433 && coworkerAm in 0..11 && coworkerAd in 1..31) UnifiedShiftPlan.stageForDate(member,stages.map{ShiftStageDefinition(it.name,it.days)},coworkerAy,coworkerAm,coworkerAd,year,month,selected) else member.sequence.first()
     val startIndex=member.sequence.indexOf(memberStage).coerceAtLeast(0)
     val orderedSequence=member.sequence.drop(startIndex)+member.sequence.take(startIndex)
     val replacementStages=orderedSequence.map{name->stages.firstOrNull{it.name==name}?:Stage(name,1)}
@@ -410,7 +410,7 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
   if(modeAt(year,month,selected)=="شیفتی") TextButton(onClick={showSwapDialog=true}){Text("جابه‌جایی شیفت با همکار از این تاریخ به بعد")}
   Text("وضعیت شیفت همکاران",fontWeight=FontWeight.Bold)
   memberPlans.forEach { member ->
-   val assigned=if(member.sequence.size==1) member.sequence.first() else if(ay in 1403..1433 && am in 0..11 && ad in 1..31) UnifiedShiftPlan.stageForDate(member,stages.map{ShiftStageDefinition(it.name,it.days)},ay,am,ad,year,month,selected) else "تنظیم‌نشده"
+   val assigned=if(member.sequence.size==1) member.sequence.first() else if(coworkerAy in 1403..1433 && coworkerAm in 0..11 && coworkerAd in 1..31) UnifiedShiftPlan.stageForDate(member,stages.map{ShiftStageDefinition(it.name,it.days)},coworkerAy,coworkerAm,coworkerAd,year,month,selected) else "تنظیم‌نشده"
    Text(member.memberName+" : "+assigned)
   }
  }
