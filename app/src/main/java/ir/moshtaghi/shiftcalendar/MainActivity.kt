@@ -66,7 +66,7 @@ class MainActivity:ComponentActivity(){
    val prefs=getSharedPreferences("shift_calendar",0)
    val granted=getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
    val wasGranted=prefs.getBoolean("exact_alarm_access",false)
-   if(granted && !wasGranted){WorkAlarm.scheduleNext(this);EventNotifications.sync(this,prefs.getString("personal_events","")?:"")}
+   if(granted != wasGranted){WorkAlarm.scheduleNext(this);EventNotifications.sync(this,prefs.getString("personal_events","")?:"")}
    prefs.edit().putBoolean("exact_alarm_access",granted).apply()
   }
  }
