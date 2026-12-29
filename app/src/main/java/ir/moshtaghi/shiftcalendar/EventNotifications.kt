@@ -79,8 +79,8 @@ object EventNotifications {
                 set(Calendar.DAY_OF_MONTH, 1)
                 set(Calendar.HOUR_OF_DAY, 12)
             }
-            if (day > event.getActualMaximum(Calendar.DAY_OF_MONTH)) continue
-            event.set(Calendar.DAY_OF_MONTH, day)
+            val actualDay = day.coerceAtMost(event.getActualMaximum(Calendar.DAY_OF_MONTH))
+            event.set(Calendar.DAY_OF_MONTH, actualDay)
             event.set(Calendar.HOUR_OF_DAY, hour)
             event.set(Calendar.MINUTE, minute)
             event.set(Calendar.SECOND, 0)
