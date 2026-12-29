@@ -320,7 +320,7 @@ if(showSwapDialog && selected>0) AlertDialog(
     val orderedSequence=member.sequence.drop(startIndex)+member.sequence.take(startIndex)
     val replacementStages=orderedSequence.map{name->stages.firstOrNull{it.name==name}?:Stage(name,1)}
     val anchor="${year},${month+1},${selected}"
-    val raw=replacementStages.joinToString(";"){"${it.name.replace(","," ")},${it.days},${enDigits(it.startTime)},${enDigits(it.endTime)},${if(it.alarmEnabled)"1" else "0"},${enDigits(it.alarmTime)},${it.colorHex}"}
+    val raw=replacementStages.joinToString(";"){"${it.name.replace(","," ")},${it.days},${enDigits(it.startTime)},${enDigits(it.endTime)},${if(it.alarmEnabled)"1" else "0"},${enDigits(it.alarmTime)},${it.colorHex},${it.subtitle.replace(","," ").replace(";"," ")}"}
     prefs.edit().putString("cycle_"+String.format(Locale.US,"%04d-%02d-%02d",year,month+1,selected),anchor+"|"+raw).apply()
     refresh++
     WorkAlarm.scheduleNext(context)
@@ -512,9 +512,9 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
  editor.putString("mode_date_"+String.format(Locale.US,"%04d-%02d-%02d",applyY,applyM+1,applyD),mode)
  editor.putString("mode",mode)
  if(mode=="اداری") editor.putString("admin_config_"+String.format(Locale.US,"%04d-%02d-%02d",applyY,applyM+1,applyD),listOf(adminDays,enDigits(workStart),enDigits(workEnd),if(alarmEnabled && validClock(alarmTime))"1" else "0",enDigits(alarmTime)).joinToString("~"))
- if(mode=="شیفتی" && stages.isNotEmpty() && ay>=1403 && am in 0..11 && ad in 1..31) editor.putString("cycle_"+String.format(Locale.US,"%04d-%02d-%02d",applyY,applyM+1,applyD),ay.toString()+","+ (am+1)+","+ad+"|"+stages.joinToString(";"){"${it.name.replace(","," ")},${it.days},${enDigits(it.startTime)},${enDigits(it.endTime)},${if(it.alarmEnabled)"1" else "0"},${enDigits(it.alarmTime)},${it.colorHex}"})
+ if(mode=="شیفتی" && stages.isNotEmpty() && ay>=1403 && am in 0..11 && ad in 1..31) editor.putString("cycle_"+String.format(Locale.US,"%04d-%02d-%02d",applyY,applyM+1,applyD),ay.toString()+","+ (am+1)+","+ad+"|"+stages.joinToString(";"){"${it.name.replace(","," ")},${it.days},${enDigits(it.startTime)},${enDigits(it.endTime)},${if(it.alarmEnabled)"1" else "0"},${enDigits(it.alarmTime)},${it.colorHex},${it.subtitle.replace(","," ").replace(";"," ")}"})
  if(ay>=1403 && am in 0..11 && ad in 1..31) editor.putInt("ay",ay).putInt("am",am).putInt("ad",ad)
- editor.putString("stages",stages.joinToString(";") { "${it.name.replace(","," ")},${it.days},${it.startTime},${it.endTime},${if(it.alarmEnabled)"1" else "0"},${it.alarmTime},${it.colorHex}" })
+ editor.putString("stages",stages.joinToString(";") { "${it.name.replace(","," ")},${it.days},${enDigits(it.startTime)},${enDigits(it.endTime)},${if(it.alarmEnabled)"1" else "0"},${enDigits(it.alarmTime)},${it.colorHex},${it.subtitle.replace(","," ").replace(";"," ")}" })
  .putString("alarm_time",enDigits(alarmTime)).putBoolean("alarm_enabled",mode=="اداری" && alarmEnabled && validClock(alarmTime))
  .putString("work_start",enDigits(workStart)).putString("work_end",enDigits(workEnd))
  .putString("coworkers",coworkerNames).putString("member_plans",memberPlansText).putString("admin_days",adminDays).putString("admin_holidays",adminHolidays).apply()
