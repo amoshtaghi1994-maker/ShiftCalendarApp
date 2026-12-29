@@ -38,7 +38,7 @@ private fun validClock(value:String):Boolean { val v=enDigits(value); return v.m
 private fun fa(n:Int)=n.toString().map { "۰۱۲۳۴۵۶۷۸۹"[it-'0'] }.joinToString("")
 private fun pc(y:Int,m:Int,d:Int)=PersianCalendar(Locale("fa","IR")).apply { clear(); set(Calendar.YEAR,y); set(Calendar.MONTH,m); set(Calendar.DAY_OF_MONTH,d); set(Calendar.HOUR_OF_DAY,12) }
 private fun today():Triple<Int,Int,Int>{ val c=PersianCalendar(Locale("fa","IR")); return Triple(c.get(Calendar.YEAR),c.get(Calendar.MONTH),c.get(Calendar.DAY_OF_MONTH)) }
-private data class Stage(val name:String,val days:Int,val startTime:String="",val endTime:String="",val alarmEnabled:Boolean=false,val alarmTime:String="",val colorHex:String="#F0F4F7")
+private data class Stage(val name:String,val days:Int,val startTime:String="",val endTime:String="",val alarmEnabled:Boolean=false,val alarmTime:String="",val colorHex:String="#F0F4F7",val subtitle:String="")
 private data class PersonalEvent(val title:String,val kind:String,val year:Int,val month:Int,val day:Int,val notify:Boolean=false,val offsets:String="",val time:String="09:00")
 class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);setContent{CalendarApp()}} }
 
@@ -51,7 +51,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
  var month by remember{mutableIntStateOf(t.second)}
  var yearView by remember{mutableStateOf(false)}
  var mode by remember{mutableStateOf(prefs.getString("mode","")?:"")}
- var stages by remember{mutableStateOf<List<Stage>>(prefs.getString("stages",null)?.split(";")?.mapNotNull { item -> val p=item.split(","); if(p.size>=2 && p[1].toIntOrNull()!=null) Stage(p[0],p[1].toInt().coerceAtLeast(1),p.getOrNull(2).orEmpty(),p.getOrNull(3).orEmpty(),p.getOrNull(4)=="1",p.getOrNull(5).orEmpty(),p.getOrNull(6)?: "#F0F4F7") else null } ?: emptyList())}
+ var stages by remember{mutableStateOf<List<Stage>>(prefs.getString("stages",null)?.split(";")?.mapNotNull { item -> val p=item.split(","); if(p.size>=2 && p[1].toIntOrNull()!=null) Stage(p[0],p[1].toInt().coerceAtLeast(1),p.getOrNull(2).orEmpty(),p.getOrNull(3).orEmpty(),p.getOrNull(4)=="1",p.getOrNull(5).orEmpty(),p.getOrNull(6)?: "#F0F4F7",p.getOrNull(7).orEmpty()) else null } ?: emptyList())}
  var ay by remember{mutableIntStateOf(prefs.getInt("ay",0))}
  var anchorYearInput by remember{mutableStateOf(if(prefs.getInt("ay",0)>=1403)prefs.getInt("ay",0).toString() else "")}
  var anchorMonthInput by remember{mutableStateOf(if(prefs.getInt("am",-1) in 0..11)(prefs.getInt("am",-1)+1).toString() else "")}
@@ -136,7 +136,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
    val raw=value as? String ?: return@mapNotNull null
    val halves=raw.split("|",limit=2); if(halves.size!=2)return@mapNotNull null
    val anchor=halves[0].split(",").mapNotNull{it.toIntOrNull()}
-   val parsed=halves[1].split(";").mapNotNull{item->val p=item.split(",");if(p.size>=2&&p[1].toIntOrNull()!=null)Stage(p[0],p[1].toInt().coerceAtLeast(1),p.getOrNull(2).orEmpty(),p.getOrNull(3).orEmpty(),p.getOrNull(4)=="1",p.getOrNull(5).orEmpty(),p.getOrNull(6)?: "#F0F4F7")else null}
+   val parsed=halves[1].split(";").mapNotNull{item->val p=item.split(",");if(p.size>=2&&p[1].toIntOrNull()!=null)Stage(p[0],p[1].toInt().coerceAtLeast(1),p.getOrNull(2).orEmpty(),p.getOrNull(3).orEmpty(),p.getOrNull(4)=="1",p.getOrNull(5).orEmpty(),p.getOrNull(6)?: "#F0F4F7",p.getOrNull(7).orEmpty())else null}
    if(anchor.size!=3||parsed.isEmpty())null else Triple(date,anchor,parsed)
   }
   val history=allHistory.filter{it.first<=target}.maxByOrNull{it.first}
@@ -471,6 +471,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
       if(s.alarmEnabled) OutlinedTextField(s.alarmTime,{v->stages=stages.toMutableList().also{it[i]=it[i].copy(alarmTime=v)}},Modifier.weight(1f),label={Text("زمان آلارم")},singleLine=true)
      }
     }else Text("استراحت: بدون ساعت کاری و آلارم")
+    OutlinedTextField(s.subtitle,{v->stages=stages.toMutableList().also{it[i]=it[i].copy(subtitle=v)}},Modifier.fillMaxWidth(),label={Text("توضیح کوتاه (اختیاری)")},singleLine=true)
     Text("رنگ کاشی")
     Row(horizontalArrangement=Arrangement.spacedBy(7.dp)){
      listOf("#F0F4F7","#DCEAF4","#E8F5E9","#FFF3E0","#F3E5F5","#E3F2FD","#FFEBEE").forEach{hex->
