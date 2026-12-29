@@ -223,7 +223,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
       Text(fa(d),fontWeight=if(current)FontWeight.ExtraBold else FontWeight.Medium,color=if(holiday)Color.Red else Color.Black)
       Text(label,style=MaterialTheme.typography.labelSmall,maxLines=1)
       if(dayMode=="شیفتی") stageInfoAt(year,month,d)?.subtitle?.takeIf{it.isNotBlank()}?.let{Text(it,style=MaterialTheme.typography.labelSmall,maxLines=1,color=Color.DarkGray)}
-       personalEvents.filter{it.day==d && (it.kind=="ماهانه" || (it.kind=="سالانه" && it.month==month+1))}.take(2).forEach{Text(it.title,style=MaterialTheme.typography.labelSmall,color=Color(0xFF8A4B9D),maxLines=1)}
+       personalEvents.filter{it.day.coerceAtMost(count)==d && (it.kind=="ماهانه" || (it.kind=="سالانه" && it.month==month+1))}.take(2).forEach{Text(it.title,style=MaterialTheme.typography.labelSmall,color=Color(0xFF8A4B9D),maxLines=1)}
       if(data.isNotBlank())Text("●",color=Color(0xFFB36B36))
      }
     }
@@ -360,7 +360,7 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
  val effectiveStart=dayStart.ifBlank{if(selectedMode=="شیفتی")selectedStage?.startTime.orEmpty() else selectedAdminConfig.getOrNull(1).orEmpty()}
  val effectiveEnd=dayEnd.ifBlank{if(selectedMode=="شیفتی")selectedStage?.endTime.orEmpty() else selectedAdminConfig.getOrNull(2).orEmpty()}
  if(selectedStage?.name!="استراحت" && effectiveStart.isNotBlank() && effectiveEnd.isNotBlank()) Text("ساعت حضور: "+effectiveStart+" تا "+effectiveEnd)
- val dayEvents=personalEvents.filter{it.day==selected && (it.kind=="ماهانه" || (it.kind=="سالانه" && it.month==month+1))}
+ val dayEvents=personalEvents.filter{it.day.coerceAtMost(pc(year,month,1).getActualMaximum(Calendar.DAY_OF_MONTH))==selected && (it.kind=="ماهانه" || (it.kind=="سالانه" && it.month==month+1))}
  if(dayEvents.isNotEmpty()){Text("مناسبت‌های این روز",fontWeight=FontWeight.Bold);dayEvents.forEach{Text("• "+it.title+" ("+it.kind+")",color=Color(0xFF8A4B9D))}}
  TextButton(onClick={editingEventIndex=-1;eventTitle="";eventNotify=false;eventReminder1=false;eventReminder3=false;eventReminder0=false;eventReminderTime="";eventYear=year.toString();eventMonth=(month+1).toString();eventDay=selected.toString();showEvents=true}){Text("افزودن مناسبت برای این روز")}
  if(memberPlans.isNotEmpty()) {
