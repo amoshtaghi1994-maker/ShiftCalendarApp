@@ -85,8 +85,10 @@ class WorkAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         val prefs = context.getSharedPreferences(WorkAlarm.PREFS, Context.MODE_PRIVATE)
         if (intent?.action == WorkAlarm.ACTION_STOP) {
-            prefs.edit().putBoolean("alarm_enabled", false).apply()
-            WorkAlarm.cancel(context)
+            context.startActivity(
+                Intent(context, AlarmChallengeActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            )
             return
         }
         if (!prefs.getBoolean("alarm_enabled", false)) return
