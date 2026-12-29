@@ -356,8 +356,13 @@ if(showReports){
 if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیات "+fa(selected)+" "+months[month])},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
  val selectedMode=modeAt(year,month,selected)
  val selectedStage=if(selectedMode=="شیفتی")stageInfoAt(year,month,selected) else null
- Text("وضعیت پیش‌فرض: "+if(selectedMode=="شیفتی")selectedStage?.name?:"تنظیم‌نشده" else "روزکاری")
  val selectedAdminConfig=adminConfigAt(year,month,selected)
+ val selectedAdminDays=selectedAdminConfig.getOrNull(0).orEmpty().split(",").map{it.trim()}
+ val selectedWeekday=when(pc(year,month,selected).get(Calendar.DAY_OF_WEEK)){Calendar.SUNDAY->"یکشنبه";Calendar.MONDAY->"دوشنبه";Calendar.TUESDAY->"سه‌شنبه";Calendar.WEDNESDAY->"چهارشنبه";Calendar.THURSDAY->"پنجشنبه";Calendar.FRIDAY->"جمعه";else->"شنبه"}
+ val selectedDateKey=String.format(Locale.US,"%04d-%02d-%02d",year,month+1,selected)
+ val selectedHoliday=adminHolidays.split(",").map{enDigits(it.trim())}.contains(selectedDateKey) || (selectedMode=="اداری" && selectedWeekday !in selectedAdminDays)
+ val defaultStatus=when(selectedMode){"شیفتی"->selectedStage?.name?:"تنظیم‌نشده";"اداری"->if(selectedAdminDays.none{it.isNotBlank()})"تنظیم‌نشده" else if(selectedHoliday)"تعطیل" else "روزکاری";else->"تنظیم‌نشده"}
+ Text("وضعیت پیش‌فرض: "+defaultStatus)
  val effectiveStart=dayStart.ifBlank{if(selectedMode=="شیفتی")selectedStage?.startTime.orEmpty() else selectedAdminConfig.getOrNull(1).orEmpty()}
  val effectiveEnd=dayEnd.ifBlank{if(selectedMode=="شیفتی")selectedStage?.endTime.orEmpty() else selectedAdminConfig.getOrNull(2).orEmpty()}
  if(selectedStage?.name!="استراحت" && effectiveStart.isNotBlank() && effectiveEnd.isNotBlank()) Text("ساعت حضور: "+effectiveStart+" تا "+effectiveEnd)
