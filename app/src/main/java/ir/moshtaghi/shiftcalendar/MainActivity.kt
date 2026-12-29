@@ -192,7 +192,7 @@ if(showEvents) AlertDialog(
    if(eventTitle.isNotBlank() && d in 1..31 && (eventKind=="ماهانه" || m in 1..12)){
     val clean=eventTitle.replace("~"," ").replace(";"," ")
     val offsets=listOf(if(eventReminder3)"3" else "",if(eventReminder1)"1" else "",if(eventReminder0)"0" else "").filter{it.isNotBlank()}.joinToString(",")
-    val validTime=eventReminderTime.matches(Regex("\\d{2}:\\d{2}")) && (eventReminderTime.substringBefore(":").toIntOrNull() in 0..23) && (eventReminderTime.substringAfter(":").toIntOrNull() in 0..59)
+    val validTime=eventReminderTime.matches(Regex("\\d{2}:\\d{2}")) && (eventReminderTime.substringBefore(":").toIntOrNull()?.let{it in 0..23} == true) && (eventReminderTime.substringAfter(":").toIntOrNull()?.let{it in 0..59} == true)
     if(eventNotify && (offsets.isBlank() || !validTime)) return@Button
     val item=PersonalEvent(clean,eventKind,0,if(eventKind=="ماهانه")0 else m,d,eventNotify,offsets,if(validTime)eventReminderTime else "09:00")
     val updated=personalEvents+item
