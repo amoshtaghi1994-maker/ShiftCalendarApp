@@ -149,7 +149,7 @@ object WorkAlarm {
             if(!key.startsWith("day_")) return@mapNotNull null
             val date=key.removePrefix("day_").split("_").mapNotNull{it.toIntOrNull()}
             val parts=(value as? String)?.split("|") ?: return@mapNotNull null
-            if(date.size!=3 || parts.getOrNull(4)!="روشن") return@mapNotNull null
+            if(date.size!=3 || parts.getOrNull(4)!="روشن" || modeForDate(prefs,date[0],date[1]-1,date[2]).isBlank()) return@mapNotNull null
             val time=parts.getOrNull(5).orEmpty()
             if(!validTime(time)) return@mapNotNull null
             val hm=enDigits(time).split(":").map{it.toInt()}
