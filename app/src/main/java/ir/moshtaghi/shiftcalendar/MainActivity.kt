@@ -34,7 +34,7 @@ import java.util.concurrent.TimeUnit
 private val week = listOf("ش","ی","د","س","چ","پ","ج")
 private val months = listOf("فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند")
 private fun enDigits(value:String)=value.map{if(it in '۰'..'۹') ('0'.code+(it.code-'۰'.code)).toChar() else it}.joinToString("")
-private fun validClock(value:String)=value.matches(Regex("\\d{2}:\\d{2}")) && (value.substringBefore(":").toIntOrNull()?.let{it in 0..23}==true) && (value.substringAfter(":").toIntOrNull()?.let{it in 0..59}==true)
+private fun validClock(value:String):Boolean { val v=enDigits(value); return v.matches(Regex("\\d{2}:\\d{2}")) && (v.substringBefore(":").toIntOrNull()?.let{it in 0..23}==true) && (v.substringAfter(":").toIntOrNull()?.let{it in 0..59}==true) }
 private fun fa(n:Int)=n.toString().map { "۰۱۲۳۴۵۶۷۸۹"[it-'0'] }.joinToString("")
 private fun pc(y:Int,m:Int,d:Int)=PersianCalendar(Locale("fa","IR")).apply { clear(); set(Calendar.YEAR,y); set(Calendar.MONTH,m); set(Calendar.DAY_OF_MONTH,d); set(Calendar.HOUR_OF_DAY,12) }
 private fun today():Triple<Int,Int,Int>{ val c=PersianCalendar(Locale("fa","IR")); return Triple(c.get(Calendar.YEAR),c.get(Calendar.MONTH),c.get(Calendar.DAY_OF_MONTH)) }
@@ -241,14 +241,14 @@ if(showEvents) AlertDialog(
    OutlinedTextField(eventReminderTime,{eventReminderTime=it},label={Text("ساعت یادآوری (HH:mm)")},singleLine=true)
   }
   Button(onClick={
-   val d=eventDay.toIntOrNull()?:0
-   val m=eventMonth.toIntOrNull()?:1
+   val d=enDigits(eventDay).toIntOrNull()?:0
+   val m=enDigits(eventMonth).toIntOrNull()?:1
    if(eventTitle.isNotBlank() && d in 1..31 && (eventKind=="ماهانه" || m in 1..12)){
     val clean=eventTitle.replace("~"," ").replace(";"," ")
     val offsets=listOf(if(eventReminder3)"3" else "",if(eventReminder1)"1" else "",if(eventReminder0)"0" else "").filter{it.isNotBlank()}.joinToString(",")
     val validTime=eventReminderTime.matches(Regex("\\d{2}:\\d{2}")) && (eventReminderTime.substringBefore(":").toIntOrNull()?.let{it in 0..23} == true) && (eventReminderTime.substringAfter(":").toIntOrNull()?.let{it in 0..59} == true)
     if(eventNotify && (offsets.isBlank() || !validTime)) return@Button
-    val item=PersonalEvent(clean,eventKind,0,if(eventKind=="ماهانه")0 else m,d,eventNotify,offsets,if(validTime)eventReminderTime else "09:00")
+    val item=PersonalEvent(clean,eventKind,0,if(eventKind=="ماهانه")0 else m,d,eventNotify,offsets,if(validTime)enDigits(eventReminderTime) else "09:00")
     val updated=if(editingEventIndex in personalEvents.indices) personalEvents.toMutableList().also{it[editingEventIndex]=item} else personalEvents+item
     prefs.edit().putString("personal_events",updated.joinToString(";"){listOf(it.title,it.kind,it.year.toString(),it.month.toString(),it.day.toString(),if(it.notify)"1" else "0",it.offsets,it.time).joinToString("~")}).apply()
     if(eventNotify && android.os.Build.VERSION.SDK_INT>=33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED && context is Activity) ActivityCompat.requestPermissions(context,arrayOf(Manifest.permission.POST_NOTIFICATIONS),992)
@@ -352,7 +352,7 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
 }},confirmButton={TextButton(onClick={val validOverride=dayAlarmMode!="روشن" || validClock(dayAlarmTime)
  val validHours=(dayStart.isBlank() || validClock(dayStart)) && (dayEnd.isBlank() || validClock(dayEnd))
  if(!validOverride || !validHours){android.widget.Toast.makeText(context,"ساعت‌ها را با قالب HH:mm وارد کن.",android.widget.Toast.LENGTH_LONG).show();return@TextButton}
- val value=listOf(ex.replace("|"," "),note.replace("|"," "),dayStart,dayEnd,dayAlarmMode,dayAlarmTime).joinToString("|")
+ val value=listOf(ex.replace("|"," "),note.replace("|"," "),enDigits(dayStart),enDigits(dayEnd),dayAlarmMode,enDigits(dayAlarmTime)).joinToString("|")
  if(dayAlarmMode=="روشن" && android.os.Build.VERSION.SDK_INT>=33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED && context is Activity) ActivityCompat.requestPermissions(context,arrayOf(Manifest.permission.POST_NOTIFICATIONS),994)
  prefs.edit().putString(dayKey(year,month,selected),if(ex.isBlank()&&note.isBlank()&&dayStart.isBlank()&&dayEnd.isBlank()&&dayAlarmMode=="پیش‌فرض")"" else value).apply();refresh++;WorkAlarm.scheduleNext(context);selected=0}){Text("ذخیره")}},dismissButton={TextButton(onClick={prefs.edit().remove(dayKey(year,month,selected)).apply();refresh++;WorkAlarm.scheduleNext(context);selected=0}){Text("بازگشت به پیش‌فرض")}})
 if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("تنظیمات برنامه")},text={Column(Modifier.heightIn(max=520.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(7.dp)){
@@ -418,10 +418,10 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
   }
   OutlinedTextField(newName,{newName=it},label={Text("نام مرحله جدید")},singleLine=true)
   OutlinedTextField(newDays,{newDays=it.filter{c->c.isDigit()}},label={Text("تعداد روز")},singleLine=true)
-  TextButton(onClick={val n=newDays.toIntOrNull();val stageName=newName.trim().replace(","," ").replace(";"," ");if(stageName.isNotBlank()&&n!=null&&n>0){stages=stages+Stage(stageName,n);newName="";newDays=""}}){Text("افزودن مرحله")}
+  TextButton(onClick={val n=enDigits(newDays).toIntOrNull();val stageName=newName.trim().replace(","," ").replace(";"," ");if(stageName.isNotBlank()&&n!=null&&n>0){stages=stages+Stage(stageName,n);newName="";newDays=""}}){Text("افزودن مرحله")}
   TextButton(onClick={newName="استراحت"}){Text("افزودن مرحله استراحت")}
   Text("تاریخ شروع چرخه")
-  Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){OutlinedTextField(anchorYearInput,{anchorYearInput=it.filter{c->c.isDigit()};ay=anchorYearInput.toIntOrNull()?:0},Modifier.weight(1f),label={Text("سال")});OutlinedTextField(anchorMonthInput,{anchorMonthInput=it.filter{c->c.isDigit()};am=(anchorMonthInput.toIntOrNull()?.minus(1)?:-1).coerceIn(-1,11)},Modifier.weight(1f),label={Text("ماه")});OutlinedTextField(anchorDayInput,{anchorDayInput=it.filter{c->c.isDigit()};ad=anchorDayInput.toIntOrNull()?:0},Modifier.weight(1f),label={Text("روز")})}
+  Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){OutlinedTextField(anchorYearInput,{anchorYearInput=it.filter{c->c.isDigit()};ay=enDigits(anchorYearInput).toIntOrNull()?:0},Modifier.weight(1f),label={Text("سال")});OutlinedTextField(anchorMonthInput,{anchorMonthInput=it.filter{c->c.isDigit()};am=(enDigits(anchorMonthInput).toIntOrNull()?.minus(1)?:-1).coerceIn(-1,11)},Modifier.weight(1f),label={Text("ماه")});OutlinedTextField(anchorDayInput,{anchorDayInput=it.filter{c->c.isDigit()};ad=enDigits(anchorDayInput).toIntOrNull()?:0},Modifier.weight(1f),label={Text("روز")})}
  }
   Text("اعمال تغییرات از این تاریخ به بعد (گذشته تغییر نمی‌کند)")
   Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){OutlinedTextField(applyY.toString(),{applyY=(it.toIntOrNull()?:applyY).coerceIn(1403,1433)},Modifier.weight(1f),label={Text("سال اعمال")});OutlinedTextField((applyM+1).toString(),{applyM=((it.toIntOrNull()?:applyM+1)-1).coerceIn(0,11)},Modifier.weight(1f),label={Text("ماه اعمال")});OutlinedTextField(applyD.toString(),{applyD=(it.toIntOrNull()?:applyD).coerceIn(1,31)},Modifier.weight(1f),label={Text("روز اعمال")})}
@@ -446,11 +446,11 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
  if(!prefs.contains("mode_initial") && mode.isNotBlank()) editor.putString("mode_initial",mode)
  editor.putString("mode_date_"+String.format(Locale.US,"%04d-%02d-%02d",applyY,applyM+1,applyD),mode)
  editor.putString("mode",mode)
- if(mode=="شیفتی" && stages.isNotEmpty() && ay>=1403 && am in 0..11 && ad in 1..31) editor.putString("cycle_"+String.format(Locale.US,"%04d-%02d-%02d",applyY,applyM+1,applyD),ay.toString()+","+ (am+1)+","+ad+"|"+stages.joinToString(";"){"${it.name.replace(","," ")},${it.days},${it.startTime},${it.endTime},${if(it.alarmEnabled)"1" else "0"},${it.alarmTime},${it.colorHex}"})
+ if(mode=="شیفتی" && stages.isNotEmpty() && ay>=1403 && am in 0..11 && ad in 1..31) editor.putString("cycle_"+String.format(Locale.US,"%04d-%02d-%02d",applyY,applyM+1,applyD),ay.toString()+","+ (am+1)+","+ad+"|"+stages.joinToString(";"){"${it.name.replace(","," ")},${it.days},${enDigits(it.startTime)},${enDigits(it.endTime)},${if(it.alarmEnabled)"1" else "0"},${enDigits(it.alarmTime)},${it.colorHex}"})
  if(ay>=1403 && am in 0..11 && ad in 1..31) editor.putInt("ay",ay).putInt("am",am).putInt("ad",ad)
  editor.putString("stages",stages.joinToString(";") { "${it.name.replace(","," ")},${it.days},${it.startTime},${it.endTime},${if(it.alarmEnabled)"1" else "0"},${it.alarmTime},${it.colorHex}" })
- .putString("alarm_time",alarmTime).putBoolean("alarm_enabled",mode=="اداری" && alarmEnabled && validClock(alarmTime))
- .putString("work_start",workStart).putString("work_end",workEnd)
+ .putString("alarm_time",enDigits(alarmTime)).putBoolean("alarm_enabled",mode=="اداری" && alarmEnabled && validClock(alarmTime))
+ .putString("work_start",enDigits(workStart)).putString("work_end",enDigits(workEnd))
  .putString("coworkers",coworkerNames).putString("member_plans",memberPlansText).putString("admin_days",adminDays).putString("admin_holidays",adminHolidays).apply()
  val wantsAlarm=(mode=="اداری" && alarmEnabled) || (mode=="شیفتی" && stages.any{it.alarmEnabled}) || prefs.all.any{(key,value)->key.startsWith("day_") && (value as? String)?.split("|")?.let{it.getOrNull(4)=="روشن"}==true}
  if(wantsAlarm && android.os.Build.VERSION.SDK_INT>=33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED && context is Activity) ActivityCompat.requestPermissions(context,arrayOf(Manifest.permission.POST_NOTIFICATIONS),993)
