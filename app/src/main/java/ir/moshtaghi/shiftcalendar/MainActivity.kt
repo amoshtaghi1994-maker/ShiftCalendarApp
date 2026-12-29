@@ -10,6 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -133,7 +134,14 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
 }
 if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیات "+fa(selected)+" "+months[month])},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
  Text("وضعیت پیش‌فرض: "+if(modeAt(year,month,selected)=="شیفتی")stageAt(year,month,selected)else"روزکاری")
- OutlinedTextField(ex,{ex=it},label={Text("استثنا (مرخصی، مأموریت و...)")},singleLine=true)
+ Text("نوع استثنا")
+ Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
+  listOf("مرخصی","ماموریت").forEach{kind->FilterChip(selected=ex==kind,onClick={ex=if(ex==kind)"" else kind},label={Text(kind)})}
+ }
+ Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
+  listOf("مرخصی ساعتی","اضافه‌کاری","سایر").forEach{kind->FilterChip(selected=ex==kind,onClick={ex=if(ex==kind)"" else kind},label={Text(kind)})}
+ }
+ OutlinedTextField(ex,{ex=it},label={Text("نوع دلخواه / ویرایش استثنا")},singleLine=true)
  OutlinedTextField(note,{note=it},label={Text("یادداشت")},minLines=2)
 }},confirmButton={TextButton(onClick={prefs.edit().putString(dayKey(year,month,selected),if(ex.isBlank()&&note.isBlank())"" else ex+"|"+note).apply();refresh++;selected=0}){Text("ذخیره")}},dismissButton={TextButton(onClick={prefs.edit().remove(dayKey(year,month,selected)).apply();refresh++;selected=0}){Text("بازگشت به پیش‌فرض")}})
 if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("تنظیمات برنامه")},text={Column(Modifier.heightIn(max=520.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(7.dp)){
