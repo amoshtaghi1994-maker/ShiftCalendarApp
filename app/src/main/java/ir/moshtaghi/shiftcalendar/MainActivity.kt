@@ -79,6 +79,10 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
  var refresh by remember{mutableIntStateOf(0)}
  var ex by remember{mutableStateOf("")}
  var note by remember{mutableStateOf("")}
+ var dayStart by remember{mutableStateOf("")}
+ var dayEnd by remember{mutableStateOf("")}
+ var dayAlarmMode by remember{mutableStateOf("پیش‌فرض")}
+ var dayAlarmTime by remember{mutableStateOf("")}
  var newName by remember{mutableStateOf("")}
  var newDays by remember{mutableStateOf("")}
  var alarmEnabled by remember{mutableStateOf(prefs.getBoolean("alarm_enabled",false))}
@@ -183,9 +187,18 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
     val weekdayName=when(weekday){Calendar.SUNDAY->"یکشنبه";Calendar.MONDAY->"دوشنبه";Calendar.TUESDAY->"سه‌شنبه";Calendar.WEDNESDAY->"چهارشنبه";Calendar.THURSDAY->"پنجشنبه";Calendar.FRIDAY->"جمعه";else->"شنبه"}
     val dayMode=modeAt(year,month,d)
     val holiday=if(dayMode=="اداری") !adminDays.split(",").map{it.trim()}.contains(weekdayName) else weekday==Calendar.FRIDAY
-    val label=if(data.isNotBlank())data.substringBefore("|") else if(dayMode=="شیفتی")stageAt(year,month,d) else if(adminDays.isBlank())"تنظیم‌نشده" else if(holiday)"تعطیل" else "روزکاری"
+    val label=if(data.substringBefore("|").isNotBlank())data.substringBefore("|") else if(dayMode=="شیفتی")stageAt(year,month,d) else if(adminDays.isBlank())"تنظیم‌نشده" else if(holiday)"تعطیل" else "روزکاری"
     val current=year==t.first&&month==t.second&&d==t.third
-    Card(Modifier.padding(3.dp).height(78.dp).fillMaxWidth().clickable{selected=d;ex=data.substringBefore("|");note=data.substringAfter("|","")},shape=RoundedCornerShape(12.dp),colors=CardDefaults.cardColors(containerColor=if(current)Color(0xFFDCEAF4)else if(holiday)Color(0xFFFFEEEE)else if(label=="استراحت")Color(0xFFE9E9E9)else Color(0xFFF0F4F7))){
+    Card(Modifier.padding(3.dp).height(78.dp).fillMaxWidth().clickable{
+     selected=d
+     val parts=data.split("|")
+     ex=parts.getOrNull(0).orEmpty()
+     note=parts.getOrNull(1).orEmpty()
+     dayStart=parts.getOrNull(2).orEmpty()
+     dayEnd=parts.getOrNull(3).orEmpty()
+     dayAlarmMode=parts.getOrNull(4)?.takeIf{it in listOf("پیش‌فرض","روشن","خاموش")} ?: "پیش‌فرض"
+     dayAlarmTime=parts.getOrNull(5).orEmpty()
+    },shape=RoundedCornerShape(12.dp),colors=CardDefaults.cardColors(containerColor=if(current)Color(0xFFDCEAF4)else if(holiday)Color(0xFFFFEEEE)else if(label=="استراحت")Color(0xFFE9E9E9)else Color(0xFFF0F4F7))){
      Column(Modifier.fillMaxSize().padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
       Text(fa(d),fontWeight=if(current)FontWeight.ExtraBold else FontWeight.Medium,color=if(holiday)Color.Red else Color.Black)
       Text(label,style=MaterialTheme.typography.labelSmall,maxLines=1)
