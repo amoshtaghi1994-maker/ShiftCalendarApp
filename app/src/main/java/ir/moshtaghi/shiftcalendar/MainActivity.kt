@@ -147,6 +147,17 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
   Text("حالت برنامه: "+if(mode.isBlank())"انتخاب‌نشده" else mode,Modifier.align(Alignment.CenterHorizontally),color=MaterialTheme.colorScheme.primary)
  }
 }
+if(showModeChoice) AlertDialog(
+ onDismissRequest={},
+ title={Text("کدام حالت کاری مد نظر شماست؟")},
+ text={Column(verticalArrangement=Arrangement.spacedBy(12.dp)){
+  Text("ابتدا حالت کاری را انتخاب کن. در مرحله بعد اطلاعات برنامه‌ات را خودت وارد می‌کنی.")
+  listOf("شیفتی","اداری").forEach { choice ->
+   OutlinedButton(onClick={mode=choice;showModeChoice=false;showSettings=true},modifier=Modifier.fillMaxWidth()){Text(choice)}
+  }
+ }},
+ confirmButton={}
+)
 if(showReports){
  val monthEntries=saved.filterKeys{it.startsWith("day_${year}_${month+1}_")}.values
  val yearEntries=saved.filterKeys{it.startsWith("day_${year}_")}.values
@@ -234,10 +245,10 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
  editor.putString("mode_date_"+String.format(Locale.US,"%04d-%02d-%02d",applyY,applyM+1,applyD),mode)
  editor.putString("mode",mode)
  val hasHistory=prefs.all.keys.any{it.startsWith("cycle_")}
- if(!hasHistory){editor.putString("cycle_"+String.format(Locale.US,"%04d-%02d-%02d",ay,am+1,ad),ay.toString()+","+ (am+1)+","+ad+"|"+(prefs.getString("stages",null)?:stages.joinToString(";"){"${it.name},${it.days}"}))}
- editor.putString("cycle_"+String.format(Locale.US,"%04d-%02d-%02d",applyY,applyM+1,applyD),ay.toString()+","+ (am+1)+","+ad+"|"+stages.joinToString(";"){"${it.name},${it.days}"})
+ 
+ if(mode=="شیفتی" && stages.isNotEmpty() && ay>=1403 && am in 0..11 && ad in 1..31) editor.putString("cycle_"+String.format(Locale.US,"%04d-%02d-%02d",applyY,applyM+1,applyD),ay.toString()+","+ (am+1)+","+ad+"|"+stages.joinToString(";"){"${it.name},${it.days}"})
  if(ay>=1403 && am in 0..11 && ad in 1..31) editor.putInt("ay",ay).putInt("am",am).putInt("ad",ad)
- .putString("stages",stages.joinToString(";") { "${it.name},${it.days}" })
+ editor.putString("stages",stages.joinToString(";") { "${it.name},${it.days}" })
  .putString("alarm_time",alarmTime).putBoolean("alarm_enabled",alarmEnabled && alarmTime.matches(Regex("\\d{2}:\\d{2}")))
  .putString("work_start",workStart).putString("work_end",workEnd)
  .putString("coworkers",coworkerNames).putString("member_plans",memberPlansText).putString("admin_days",adminDays).apply()
