@@ -45,7 +45,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
  var year by remember{mutableIntStateOf(t.first)}
  var month by remember{mutableIntStateOf(t.second)}
  var mode by remember{mutableStateOf(prefs.getString("mode","")?:"")}
- var stages by remember{mutableStateOf(prefs.getString("stages",null)?.split(";")?.mapNotNull { item -> val p=item.split(","); if(p.size==2 && p[1].toIntOrNull()!=null) Stage(p[0],p[1].toInt().coerceAtLeast(1)) else null } ?: emptyList())}
+ var stages by remember{mutableStateOf<List<Stage>>(prefs.getString("stages",null)?.split(";")?.mapNotNull { item -> val p=item.split(","); if(p.size==2 && p[1].toIntOrNull()!=null) Stage(p[0],p[1].toInt().coerceAtLeast(1)) else null } ?: emptyList())}
  var ay by remember{mutableIntStateOf(prefs.getInt("ay",0))}
  var am by remember{mutableIntStateOf(prefs.getInt("am",-1))}
  var ad by remember{mutableIntStateOf(prefs.getInt("ad",0))}
@@ -60,7 +60,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
  var ex by remember{mutableStateOf("")}
  var note by remember{mutableStateOf("")}
  var newName by remember{mutableStateOf("")}
- var newDays by remember{mutableStateOf("4")}
+ var newDays by remember{mutableStateOf("")}
  var alarmEnabled by remember{mutableStateOf(prefs.getBoolean("alarm_enabled",false))}
  var alarmTime by remember{mutableStateOf(prefs.getString("alarm_time","")?:"")}
  var workStart by remember{mutableStateOf(prefs.getString("work_start","")?:"")}
@@ -86,7 +86,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
    val valueText=value as? String ?: return@mapNotNull null
    if(date<=target) date to valueText else null
   }
-  return entries.maxByOrNull{it.first}?.second ?: prefs.getString("mode_initial","شیفتی") ?: "شیفتی"
+  return entries.maxByOrNull{it.first}?.second ?: prefs.getString("mode_initial",prefs.getString("mode","") ?: "") ?: ""
  }
  fun stageAt(y:Int,m:Int,d:Int):String{
   val target=String.format(Locale.US,"%04d-%02d-%02d",y,m+1,d)
@@ -233,7 +233,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
   stages.forEachIndexed{i,s->Row(verticalAlignment=Alignment.CenterVertically){Text(s.name+" - "+fa(s.days)+" روز",Modifier.weight(1f));TextButton(onClick={if(stages.size>1)stages=stages.toMutableList().also{it.removeAt(i)}}){Text("حذف")}}}
   OutlinedTextField(newName,{newName=it},label={Text("نام مرحله جدید")},singleLine=true)
   OutlinedTextField(newDays,{newDays=it.filter{c->c.isDigit()}},label={Text("تعداد روز")},singleLine=true)
-  TextButton(onClick={val n=newDays.toIntOrNull()?:1;if(newName.isNotBlank()&&n>0){stages=stages+Stage(newName,n);newName=""}}){Text("افزودن مرحله")}
+  TextButton(onClick={val n=newDays.toIntOrNull();if(newName.isNotBlank()&&n!=null&&n>0){stages=stages+Stage(newName,n);newName="";newDays=""}}){Text("افزودن مرحله")}
   Text("تاریخ شروع چرخه")
   Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){OutlinedTextField(ay.toString(),{ay=(it.toIntOrNull()?:ay).coerceIn(1403,1433)},Modifier.weight(1f),label={Text("سال")});OutlinedTextField((am+1).toString(),{am=((it.toIntOrNull()?:am+1)-1).coerceIn(0,11)},Modifier.weight(1f),label={Text("ماه")});OutlinedTextField(ad.toString(),{ad=(it.toIntOrNull()?:ad).coerceIn(1,31)},Modifier.weight(1f),label={Text("روز")})}
  }
