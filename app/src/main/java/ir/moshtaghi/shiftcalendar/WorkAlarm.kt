@@ -266,7 +266,11 @@ object WorkAlarm {
 
     fun show(context:Context) {
         val nm=context.getSystemService(NotificationManager::class.java)
-        if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.O) nm.createNotificationChannel(NotificationChannel(CHANNEL,"یادآور کاری",NotificationManager.IMPORTANCE_HIGH))
+        if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.O) {
+            val channel=NotificationChannel(CHANNEL,"یادآور کاری",NotificationManager.IMPORTANCE_HIGH)
+            channel.setSound(null,null)
+            nm.createNotificationChannel(channel)
+        }
         val stop=Intent(context,WorkAlarmReceiver::class.java).setAction(ACTION_STOP)
         val stopPi=PendingIntent.getBroadcast(context,REQUEST_STOP,stop,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val open=PendingIntent.getActivity(context,703,Intent(context,MainActivity::class.java),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
