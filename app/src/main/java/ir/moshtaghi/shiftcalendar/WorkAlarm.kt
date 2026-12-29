@@ -18,7 +18,7 @@ object WorkAlarm {
     const val PREFS = "shift_calendar"
     const val CHANNEL = "work_alarm"
     const val ACTION_STOP = "ir.moshtaghi.shiftcalendar.STOP_ALARM"
-    private const val ACTION_RESUME = "ir.moshtaghi.shiftcalendar.RESUME_ALARM"
+    const val ACTION_RESUME = "ir.moshtaghi.shiftcalendar.RESUME_ALARM"
     private const val REQUEST_RESUME = 704
     private const val REQUEST_ALARM = 701
     private const val REQUEST_STOP = 702
