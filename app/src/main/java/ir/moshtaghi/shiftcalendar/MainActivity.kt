@@ -330,6 +330,18 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
  }
  OutlinedTextField(ex,{ex=it},label={Text("نوع دلخواه / ویرایش استثنا")},singleLine=true)
  OutlinedTextField(note,{note=it},label={Text("یادداشت")},minLines=2)
+ if(ex.isNotBlank()){
+  Text("ساعت حضور این روز (اختیاری)")
+  Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){
+   OutlinedTextField(dayStart,{dayStart=it},Modifier.weight(1f),label={Text("شروع HH:mm")},singleLine=true)
+   OutlinedTextField(dayEnd,{dayEnd=it},Modifier.weight(1f),label={Text("پایان HH:mm")},singleLine=true)
+  }
+  Text("وضعیت آلارم این روز")
+  Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
+   listOf("پیش‌فرض","روشن","خاموش").forEach{v->FilterChip(selected=dayAlarmMode==v,onClick={dayAlarmMode=v},label={Text(v)})}
+  }
+  if(dayAlarmMode=="روشن") OutlinedTextField(dayAlarmTime,{dayAlarmTime=it},label={Text("ساعت آلارم (HH:mm)")},singleLine=true)
+ }
 }},confirmButton={TextButton(onClick={prefs.edit().putString(dayKey(year,month,selected),if(ex.isBlank()&&note.isBlank())"" else ex+"|"+note).apply();refresh++;selected=0}){Text("ذخیره")}},dismissButton={TextButton(onClick={prefs.edit().remove(dayKey(year,month,selected)).apply();refresh++;selected=0}){Text("بازگشت به پیش‌فرض")}})
 if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("تنظیمات برنامه")},text={Column(Modifier.heightIn(max=520.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(7.dp)){
  Text("نوع برنامه")
