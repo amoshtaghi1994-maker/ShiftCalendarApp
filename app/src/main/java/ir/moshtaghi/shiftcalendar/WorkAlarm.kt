@@ -86,34 +86,54 @@ object WorkAlarm {
         return (parts.getOrNull(4) ?: "پیش‌فرض") to parts.getOrNull(5).orEmpty()
     }
 
+    private fun adminConfigForDate(prefs:android.content.SharedPreferences,y:Int,m:Int,d:Int):List<String> {
+        val target=String.format(Locale.US,"%04d-%02d-%02d",y,m+1,d)
+        val all=prefs.all.filterKeys{it.startsWith("admin_config_")}.mapNotNull{(key,value)->
+            val date=key.removePrefix("admin_config_")
+            val raw=value as? String ?: return@mapNotNull null
+            date to raw
+        }
+        val raw=all.filter{it.first<=target}.maxByOrNull{it.first}?.second
+            ?: if(all.isEmpty()) listOf(prefs.getString("admin_days","") ?: "",prefs.getString("work_start","") ?: "",prefs.getString("work_end","") ?: "",if(prefs.getBoolean("alarm_enabled",false))"1" else "0",prefs.getString("alarm_time","") ?: "").joinToString("~") else ""
+        return raw.split("~")
+    }
+
     private fun nextAdmin(prefs:android.content.SharedPreferences,now:Long):Long? {
-        val days=(prefs.getString("admin_days","") ?: "").split(",").map{it.trim()}.filter{it.isNotBlank()}.toSet()
-        val defaultEnabled=prefs.getBoolean("alarm_enabled",false)
-        val time=prefs.getString("alarm_time","") ?: ""
-        val parts=if(validTime(time)) enDigits(time).split(":").map{it.toInt()} else listOf(0,0)
-        if(!defaultEnabled || !validTime(time) || days.isEmpty()) return nextExceptionAlarm(prefs,now)
-        for(offset in 0..370) {
+        val exceptionNext=nextExceptionAlarm(prefs,now)
+        var normalNext:Long?=null
+        for(offset in 0..740) {
             val cal=PersianCalendar(Locale("fa","IR")).apply {
                 timeInMillis=now
                 add(Calendar.DAY_OF_MONTH,offset)
-                set(Calendar.HOUR_OF_DAY,parts[0]);set(Calendar.MINUTE,parts[1]);set(Calendar.SECOND,0);set(Calendar.MILLISECOND,0)
+                set(Calendar.HOUR_OF_DAY,0);set(Calendar.MINUTE,0);set(Calendar.SECOND,0);set(Calendar.MILLISECOND,0)
             }
+            val y=cal.get(Calendar.YEAR);val m=cal.get(Calendar.MONTH);val d=cal.get(Calendar.DAY_OF_MONTH)
+            val config=adminConfigForDate(prefs,y,m,d)
+            val days=config.getOrNull(0).orEmpty().split(",").map{it.trim()}.filter{it.isNotBlank()}.toSet()
+            val enabled=config.getOrNull(3)=="1"
+            val time=config.getOrNull(4).orEmpty()
             val name=when(cal.get(Calendar.DAY_OF_WEEK)) {
                 Calendar.SATURDAY -> "شنبه"; Calendar.SUNDAY -> "یکشنبه"; Calendar.MONDAY -> "دوشنبه"
                 Calendar.TUESDAY -> "سه‌شنبه"; Calendar.WEDNESDAY -> "چهارشنبه"; Calendar.THURSDAY -> "پنجشنبه"
                 else -> "جمعه"
             }
-            val override=dayAlarmOverride(prefs,cal.get(Calendar.YEAR),cal.get(Calendar.MONTH),cal.get(Calendar.DAY_OF_MONTH))
+            val override=dayAlarmOverride(prefs,y,m,d)
             if(override.first=="خاموش") continue
             if(override.first=="روشن" && validTime(override.second)) {
                 val custom=enDigits(override.second).split(":").map{it.toInt()}
-                cal.set(Calendar.HOUR_OF_DAY,custom[0]);cal.set(Calendar.MINUTE,custom[1]);cal.set(Calendar.SECOND,0);cal.set(Calendar.MILLISECOND,0)
-                if(cal.timeInMillis>now) return cal.timeInMillis
+                cal.set(Calendar.HOUR_OF_DAY,custom[0]);cal.set(Calendar.MINUTE,custom[1])
+                if(cal.timeInMillis>now){normalNext=cal.timeInMillis;break}
                 continue
             }
-            if(name in days && cal.timeInMillis>now) return minOf(cal.timeInMillis,nextExceptionAlarm(prefs,now) ?: Long.MAX_VALUE)
+            val dateKey=String.format(Locale.US,"%04d-%02d-%02d",y,m+1,d)
+            val officialHoliday=(prefs.getString("admin_holidays","") ?: "").split(",").map{enDigits(it.trim())}.contains(dateKey)
+            if(enabled && validTime(time) && name in days && !officialHoliday) {
+                val hm=enDigits(time).split(":").map{it.toInt()}
+                cal.set(Calendar.HOUR_OF_DAY,hm[0]);cal.set(Calendar.MINUTE,hm[1])
+                if(cal.timeInMillis>now){normalNext=cal.timeInMillis;break}
+            }
         }
-        return nextExceptionAlarm(prefs,now)
+        return listOfNotNull(normalNext,exceptionNext).minOrNull()
     }
 
     private fun nextExceptionAlarm(prefs:android.content.SharedPreferences,now:Long):Long? {
