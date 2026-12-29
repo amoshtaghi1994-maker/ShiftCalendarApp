@@ -37,7 +37,7 @@ private fun validClock(value:String)=value.matches(Regex("\\d{2}:\\d{2}")) && (v
 private fun fa(n:Int)=n.toString().map { "۰۱۲۳۴۵۶۷۸۹"[it-'0'] }.joinToString("")
 private fun pc(y:Int,m:Int,d:Int)=PersianCalendar(Locale("fa","IR")).apply { clear(); set(Calendar.YEAR,y); set(Calendar.MONTH,m); set(Calendar.DAY_OF_MONTH,d); set(Calendar.HOUR_OF_DAY,12) }
 private fun today():Triple<Int,Int,Int>{ val c=PersianCalendar(Locale("fa","IR")); return Triple(c.get(Calendar.YEAR),c.get(Calendar.MONTH),c.get(Calendar.DAY_OF_MONTH)) }
-private data class Stage(val name:String,val days:Int,val startTime:String="",val endTime:String="",val alarmEnabled:Boolean=false,val alarmTime:String="")
+private data class Stage(val name:String,val days:Int,val startTime:String="",val endTime:String="",val alarmEnabled:Boolean=false,val alarmTime:String="",val colorHex:String="#F0F4F7")
 private data class PersonalEvent(val title:String,val kind:String,val year:Int,val month:Int,val day:Int,val notify:Boolean=false,val offsets:String="",val time:String="09:00")
 class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);setContent{CalendarApp()}} }
 
@@ -50,7 +50,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
  var month by remember{mutableIntStateOf(t.second)}
  var yearView by remember{mutableStateOf(false)}
  var mode by remember{mutableStateOf(prefs.getString("mode","")?:"")}
- var stages by remember{mutableStateOf<List<Stage>>(prefs.getString("stages",null)?.split(";")?.mapNotNull { item -> val p=item.split(","); if(p.size>=2 && p[1].toIntOrNull()!=null) Stage(p[0],p[1].toInt().coerceAtLeast(1),p.getOrNull(2).orEmpty(),p.getOrNull(3).orEmpty(),p.getOrNull(4)=="1",p.getOrNull(5).orEmpty()) else null } ?: emptyList())}
+ var stages by remember{mutableStateOf<List<Stage>>(prefs.getString("stages",null)?.split(";")?.mapNotNull { item -> val p=item.split(","); if(p.size>=2 && p[1].toIntOrNull()!=null) Stage(p[0],p[1].toInt().coerceAtLeast(1),p.getOrNull(2).orEmpty(),p.getOrNull(3).orEmpty(),p.getOrNull(4)=="1",p.getOrNull(5).orEmpty(),p.getOrNull(6)?: "#F0F4F7") else null } ?: emptyList())}
  var ay by remember{mutableIntStateOf(prefs.getInt("ay",0))}
  var anchorYearInput by remember{mutableStateOf(if(prefs.getInt("ay",0)>=1403)prefs.getInt("ay",0).toString() else "")}
  var anchorMonthInput by remember{mutableStateOf(if(prefs.getInt("am",-1) in 0..11)(prefs.getInt("am",-1)+1).toString() else "")}
@@ -121,7 +121,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
    val raw=value as? String ?: return@mapNotNull null
    val halves=raw.split("|",limit=2); if(halves.size!=2)return@mapNotNull null
    val anchor=halves[0].split(",").mapNotNull{it.toIntOrNull()}
-   val parsed=halves[1].split(";").mapNotNull{item->val p=item.split(",");if(p.size>=2&&p[1].toIntOrNull()!=null)Stage(p[0],p[1].toInt().coerceAtLeast(1),p.getOrNull(2).orEmpty(),p.getOrNull(3).orEmpty(),p.getOrNull(4)=="1",p.getOrNull(5).orEmpty())else null}
+   val parsed=halves[1].split(";").mapNotNull{item->val p=item.split(",");if(p.size>=2&&p[1].toIntOrNull()!=null)Stage(p[0],p[1].toInt().coerceAtLeast(1),p.getOrNull(2).orEmpty(),p.getOrNull(3).orEmpty(),p.getOrNull(4)=="1",p.getOrNull(5).orEmpty(),p.getOrNull(6)?: "#F0F4F7")else null}
    if(anchor.size!=3||parsed.isEmpty())null else Triple(date,anchor,parsed)
   }
   val history=allHistory.filter{it.first<=target}.maxByOrNull{it.first}
@@ -401,6 +401,12 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
       if(s.alarmEnabled) OutlinedTextField(s.alarmTime,{v->stages=stages.toMutableList().also{it[i]=it[i].copy(alarmTime=v)}},Modifier.weight(1f),label={Text("زمان آلارم")},singleLine=true)
      }
     }else Text("استراحت: بدون ساعت کاری و آلارم")
+    Text("رنگ کاشی")
+    Row(horizontalArrangement=Arrangement.spacedBy(7.dp)){
+     listOf("#F0F4F7","#DCEAF4","#E8F5E9","#FFF3E0","#F3E5F5","#E3F2FD","#FFEBEE").forEach{hex->
+      Card(Modifier.size(30.dp).clickable{stages=stages.toMutableList().also{it[i]=it[i].copy(colorHex=hex)}},shape=RoundedCornerShape(8.dp),colors=CardDefaults.cardColors(containerColor=Color(android.graphics.Color.parseColor(hex)))){}
+     }
+    }
     Divider()
    }
   }
@@ -433,9 +439,9 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
  if(!prefs.contains("mode_initial") && mode.isNotBlank()) editor.putString("mode_initial",mode)
  editor.putString("mode_date_"+String.format(Locale.US,"%04d-%02d-%02d",applyY,applyM+1,applyD),mode)
  editor.putString("mode",mode)
- if(mode=="شیفتی" && stages.isNotEmpty() && ay>=1403 && am in 0..11 && ad in 1..31) editor.putString("cycle_"+String.format(Locale.US,"%04d-%02d-%02d",applyY,applyM+1,applyD),ay.toString()+","+ (am+1)+","+ad+"|"+stages.joinToString(";"){"${it.name.replace(","," ")},${it.days},${it.startTime},${it.endTime},${if(it.alarmEnabled)"1" else "0"},${it.alarmTime}"})
+ if(mode=="شیفتی" && stages.isNotEmpty() && ay>=1403 && am in 0..11 && ad in 1..31) editor.putString("cycle_"+String.format(Locale.US,"%04d-%02d-%02d",applyY,applyM+1,applyD),ay.toString()+","+ (am+1)+","+ad+"|"+stages.joinToString(";"){"${it.name.replace(","," ")},${it.days},${it.startTime},${it.endTime},${if(it.alarmEnabled)"1" else "0"},${it.alarmTime},${it.colorHex}"})
  if(ay>=1403 && am in 0..11 && ad in 1..31) editor.putInt("ay",ay).putInt("am",am).putInt("ad",ad)
- editor.putString("stages",stages.joinToString(";") { "${it.name.replace(","," ")},${it.days},${it.startTime},${it.endTime},${if(it.alarmEnabled)"1" else "0"},${it.alarmTime}" })
+ editor.putString("stages",stages.joinToString(";") { "${it.name.replace(","," ")},${it.days},${it.startTime},${it.endTime},${if(it.alarmEnabled)"1" else "0"},${it.alarmTime},${it.colorHex}" })
  .putString("alarm_time",alarmTime).putBoolean("alarm_enabled",mode=="اداری" && alarmEnabled && validClock(alarmTime))
  .putString("work_start",workStart).putString("work_end",workEnd)
  .putString("coworkers",coworkerNames).putString("member_plans",memberPlansText).putString("admin_days",adminDays).apply()
