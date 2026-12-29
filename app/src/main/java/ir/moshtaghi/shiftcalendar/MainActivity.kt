@@ -35,7 +35,7 @@ private fun fa(n:Int)=n.toString().map { "۰۱۲۳۴۵۶۷۸۹"[it-'0'] }.joinTo
 private fun pc(y:Int,m:Int,d:Int)=PersianCalendar(Locale("fa","IR")).apply { clear(); set(Calendar.YEAR,y); set(Calendar.MONTH,m); set(Calendar.DAY_OF_MONTH,d); set(Calendar.HOUR_OF_DAY,12) }
 private fun today():Triple<Int,Int,Int>{ val c=PersianCalendar(Locale("fa","IR")); return Triple(c.get(Calendar.YEAR),c.get(Calendar.MONTH),c.get(Calendar.DAY_OF_MONTH)) }
 private data class Stage(val name:String,val days:Int)
-private data class PersonalEvent(val title:String,val year:Int,val month:Int,val day:Int)
+private data class PersonalEvent(val title:String,val kind:String,val year:Int,val month:Int,val day:Int)
 class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);setContent{CalendarApp()}} }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -59,6 +59,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
  var showReports by remember{mutableStateOf(false)}
   var showEvents by remember{mutableStateOf(false)}
   var eventTitle by remember{mutableStateOf("")}
+ var eventKind by remember{mutableStateOf("سالانه")}
   var eventYear by remember{mutableStateOf(t.first.toString())}
   var eventMonth by remember{mutableStateOf((t.second+1).toString())}
   var eventDay by remember{mutableStateOf(t.third.toString())}
@@ -84,7 +85,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
  }
  var adminDays by remember{mutableStateOf(prefs.getString("admin_days","")?:"")}
  val saved=remember(refresh){prefs.all.filterKeys{it.startsWith("day_")}.mapValues { entry -> entry.value as? String ?: "" }}
-  val personalEvents=remember(refresh){(prefs.getString("personal_events","")?: "").split(";").mapNotNull{raw->val p=raw.split("~");if(p.size==4)runCatching{PersonalEvent(p[0],p[1].toInt(),p[2].toInt(),p[3].toInt())}.getOrNull()else null}}
+  val personalEvents=remember(refresh){(prefs.getString("personal_events","")?: "").split(";").mapNotNull{raw->val p=raw.split("~");if(p.size==5)runCatching{PersonalEvent(p[0],p[1],p[2].toInt(),p[3].toInt(),p[4].toInt())}.getOrNull()else null}}
  fun dayKey(y:Int,m:Int,d:Int)="day_"+y+"_"+m+"_"+d
  fun modeAt(y:Int,m:Int,d:Int):String {
   val target=String.format(Locale.US,"%04d-%02d-%02d",y,m+1,d)
@@ -146,7 +147,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
      Column(Modifier.fillMaxSize().padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
       Text(fa(d),fontWeight=if(current)FontWeight.ExtraBold else FontWeight.Medium,color=if(holiday)Color.Red else Color.Black)
       Text(label,style=MaterialTheme.typography.labelSmall,maxLines=1)
-       personalEvents.firstOrNull{it.month==month+1&&it.day==d}?.let{Text(it.title,style=MaterialTheme.typography.labelSmall,color=Color(0xFF8A4B9D),maxLines=1)}
+       personalEvents.filter{it.day==d && (it.kind=="ماهانه" || (it.kind=="سالانه" && it.month==month+1))}.take(2).forEach{Text(it.title,style=MaterialTheme.typography.labelSmall,color=Color(0xFF8A4B9D),maxLines=1)}
       if(data.isNotBlank())Text("●",color=Color(0xFFB36B36))
      }
     }
