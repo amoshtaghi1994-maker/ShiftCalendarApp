@@ -136,7 +136,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
  val days=(0 until offset).map{0}+(1..count).toList()
  MaterialTheme(colorScheme=lightColorScheme(primary=Color(0xFF245B80))){
  CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Rtl){
- Scaffold(topBar={TopAppBar(title={Text("تقویم کاری من",fontWeight=FontWeight.Bold)},actions={TextButton(onClick={showEvents=true}){Text("مناسبت‌ها")};TextButton(onClick={showReports=true}){Text("گزارش")};TextButton(onClick={showSettings=true}){Text("تنظیمات")}})}){p->
+ Scaffold(topBar={TopAppBar(title={Text("تقویم کاری من",fontWeight=FontWeight.Bold)},actions={TextButton(onClick={editingEventIndex=-1;eventTitle="";showEvents=true}){Text("مناسبت‌ها")};TextButton(onClick={showReports=true}){Text("گزارش")};TextButton(onClick={showSettings=true}){Text("تنظیمات")}})}){p->
  Column(Modifier.fillMaxSize().padding(p).padding(10.dp).pointerInput(year,month,yearView){
  var drag=0f
  detectHorizontalDragGestures(onHorizontalDrag={_,amount->drag+=amount},onDragEnd={
@@ -292,7 +292,7 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
  Text("وضعیت پیش‌فرض: "+if(modeAt(year,month,selected)=="شیفتی")stageAt(year,month,selected)else"روزکاری")
  val dayEvents=personalEvents.filter{it.day==selected && (it.kind=="ماهانه" || (it.kind=="سالانه" && it.month==month+1))}
  if(dayEvents.isNotEmpty()){Text("مناسبت‌های این روز",fontWeight=FontWeight.Bold);dayEvents.forEach{Text("• "+it.title+" ("+it.kind+")",color=Color(0xFF8A4B9D))}}
- TextButton(onClick={eventYear=year.toString();eventMonth=(month+1).toString();eventDay=selected.toString();showEvents=true}){Text("افزودن مناسبت برای این روز")}
+ TextButton(onClick={editingEventIndex=-1;eventTitle="";eventNotify=false;eventYear=year.toString();eventMonth=(month+1).toString();eventDay=selected.toString();showEvents=true}){Text("افزودن مناسبت برای این روز")}
  if(modeAt(year,month,selected)=="شیفتی" && memberPlans.isNotEmpty()) {
   Divider()
   Text("وضعیت شیفت همکاران",fontWeight=FontWeight.Bold)
