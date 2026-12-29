@@ -105,9 +105,9 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
  Scaffold(topBar={TopAppBar(title={Text("تقویم کاری من",fontWeight=FontWeight.Bold)},actions={TextButton(onClick={showSettings=true}){Text("تنظیمات")}})}){p->
  Column(Modifier.fillMaxSize().padding(p).padding(10.dp)){
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
-   TextButton(onClick={if(month==0){month=11;year--}else month--}){Text("ماه قبل")}
+   TextButton(onClick={if(year>1403||month>0){if(month==0){month=11;year--}else month--}}){Text("ماه قبل")}
    Text(months[month]+" "+fa(year),style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
-   TextButton(onClick={if(month==11){month=0;year++}else month++}){Text("ماه بعد")}
+   TextButton(onClick={if(year<1433||month<11){if(month==11){month=0;year++}else month++}}){Text("ماه بعد")}
   }
   Row(Modifier.fillMaxWidth()){week.forEach{Text(it,Modifier.weight(1f),fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)}}
   LazyVerticalGrid(columns=GridCells.Fixed(7),modifier=Modifier.weight(1f)){
@@ -171,10 +171,10 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
   OutlinedTextField(newDays,{newDays=it.filter{c->c.isDigit()}},label={Text("تعداد روز")},singleLine=true)
   TextButton(onClick={val n=newDays.toIntOrNull()?:1;if(newName.isNotBlank()&&n>0){stages=stages+Stage(newName,n);newName=""}}){Text("افزودن مرحله")}
   Text("تاریخ شروع چرخه")
-  Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){OutlinedTextField(ay.toString(),{ay=it.toIntOrNull()?:ay},Modifier.weight(1f),label={Text("سال")});OutlinedTextField((am+1).toString(),{am=((it.toIntOrNull()?:am+1)-1).coerceIn(0,11)},Modifier.weight(1f),label={Text("ماه")});OutlinedTextField(ad.toString(),{ad=(it.toIntOrNull()?:ad).coerceIn(1,31)},Modifier.weight(1f),label={Text("روز")})}
+  Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){OutlinedTextField(ay.toString(),{ay=(it.toIntOrNull()?:ay).coerceIn(1403,1433)},Modifier.weight(1f),label={Text("سال")});OutlinedTextField((am+1).toString(),{am=((it.toIntOrNull()?:am+1)-1).coerceIn(0,11)},Modifier.weight(1f),label={Text("ماه")});OutlinedTextField(ad.toString(),{ad=(it.toIntOrNull()?:ad).coerceIn(1,31)},Modifier.weight(1f),label={Text("روز")})}
  }
   Text("اعمال تغییرات از این تاریخ به بعد (گذشته تغییر نمی‌کند)")
-  Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){OutlinedTextField(applyY.toString(),{applyY=it.toIntOrNull()?:applyY},Modifier.weight(1f),label={Text("سال اعمال")});OutlinedTextField((applyM+1).toString(),{applyM=((it.toIntOrNull()?:applyM+1)-1).coerceIn(0,11)},Modifier.weight(1f),label={Text("ماه اعمال")});OutlinedTextField(applyD.toString(),{applyD=(it.toIntOrNull()?:applyD).coerceIn(1,31)},Modifier.weight(1f),label={Text("روز اعمال")})}
+  Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){OutlinedTextField(applyY.toString(),{applyY=(it.toIntOrNull()?:applyY).coerceIn(1403,1433)},Modifier.weight(1f),label={Text("سال اعمال")});OutlinedTextField((applyM+1).toString(),{applyM=((it.toIntOrNull()?:applyM+1)-1).coerceIn(0,11)},Modifier.weight(1f),label={Text("ماه اعمال")});OutlinedTextField(applyD.toString(),{applyD=(it.toIntOrNull()?:applyD).coerceIn(1,31)},Modifier.weight(1f),label={Text("روز اعمال")})}
 }},confirmButton={TextButton(onClick={
  val editor=prefs.edit()
  if(!prefs.contains("mode_initial")) editor.putString("mode_initial",prefs.getString("mode","شیفتی")?:"شیفتی")
