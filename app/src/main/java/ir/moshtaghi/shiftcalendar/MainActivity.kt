@@ -45,6 +45,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
  val t=today()
  var year by remember{mutableIntStateOf(t.first)}
  var month by remember{mutableIntStateOf(t.second)}
+ var yearView by remember{mutableStateOf(false)}
  var mode by remember{mutableStateOf(prefs.getString("mode","")?:"")}
  var stages by remember{mutableStateOf<List<Stage>>(prefs.getString("stages",null)?.split(";")?.mapNotNull { item -> val p=item.split(","); if(p.size==2 && p[1].toIntOrNull()!=null) Stage(p[0],p[1].toInt().coerceAtLeast(1)) else null } ?: emptyList())}
  var ay by remember{mutableIntStateOf(prefs.getInt("ay",0))}
@@ -134,11 +135,28 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
  CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Rtl){
  Scaffold(topBar={TopAppBar(title={Text("تقویم کاری من",fontWeight=FontWeight.Bold)},actions={TextButton(onClick={showEvents=true}){Text("مناسبت‌ها")};TextButton(onClick={showReports=true}){Text("گزارش")};TextButton(onClick={showSettings=true}){Text("تنظیمات")}})}){p->
  Column(Modifier.fillMaxSize().padding(p).padding(10.dp)){
+  if(yearView){
+   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
+    TextButton(onClick={if(year>1403)year--}){Text("سال قبل")}
+    Text("سال "+fa(year),style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
+    TextButton(onClick={if(year<1433)year++}){Text("سال بعد")}
+   }
+   LazyVerticalGrid(columns=GridCells.Fixed(3),modifier=Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(8.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+    items(months){monthName->
+     Card(Modifier.fillMaxWidth().height(90.dp).clickable{month=months.indexOf(monthName);yearView=false},shape=RoundedCornerShape(12.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFFF0F4F7))){
+      Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text(monthName,fontWeight=FontWeight.SemiBold)}
+     }
+    }
+   }
+  }else{
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
    TextButton(onClick={if(year>1403||month>0){if(month==0){month=11;year--}else month--}}){Text("ماه قبل")}
-   Text(months[month]+" "+fa(year),style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
+   Text(months[month]+" "+fa(year),Modifier.clickable{yearView=true},style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
    TextButton(onClick={if(year<1433||month<11){if(month==11){month=0;year++}else month++}}){Text("ماه بعد")}
   }
+  }
+  if(!yearView){
+
   Row(Modifier.fillMaxWidth()){week.forEach{Text(it,Modifier.weight(1f),fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)}}
   LazyVerticalGrid(columns=GridCells.Fixed(7),modifier=Modifier.weight(1f)){
    items(days){d->if(d==0)Spacer(Modifier.height(78.dp))else{
@@ -158,6 +176,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
      }
     }
    }}
+  }
   }
   Text("حالت برنامه: "+if(mode.isBlank())"انتخاب‌نشده" else mode,Modifier.align(Alignment.CenterHorizontally),color=MaterialTheme.colorScheme.primary)
  }
