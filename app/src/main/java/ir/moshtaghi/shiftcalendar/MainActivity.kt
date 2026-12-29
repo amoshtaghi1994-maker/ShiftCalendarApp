@@ -115,7 +115,6 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
   val allHistory=prefs.all.filterKeys{it.startsWith("cycle_")}.mapNotNull{(key,value)->
    val date=key.removePrefix("cycle_")
    val raw=value as? String ?: return@mapNotNull null
-   if(date>target)return@mapNotNull null
    val halves=raw.split("|",limit=2); if(halves.size!=2)return@mapNotNull null
    val anchor=halves[0].split(",").mapNotNull{it.toIntOrNull()}
    val parsed=halves[1].split(";").mapNotNull{item->val p=item.split(",");if(p.size>=2&&p[1].toIntOrNull()!=null)Stage(p[0],p[1].toInt().coerceAtLeast(1),p.getOrNull(2).orEmpty(),p.getOrNull(3).orEmpty(),p.getOrNull(4)=="1",p.getOrNull(5).orEmpty())else null}
