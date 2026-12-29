@@ -65,6 +65,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
  var showSettings by remember{mutableStateOf(false)}
  var showModeChoice by remember{mutableStateOf(!prefs.getBoolean("onboarding_complete",false))}
  var showReports by remember{mutableStateOf(false)}
+ var showSwapDialog by remember{mutableStateOf(false)}
   var showEvents by remember{mutableStateOf(false)}
   var eventTitle by remember{mutableStateOf("")}
  var eventKind by remember{mutableStateOf("سالانه")}
@@ -323,6 +324,7 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
  TextButton(onClick={editingEventIndex=-1;eventTitle="";eventNotify=false;eventYear=year.toString();eventMonth=(month+1).toString();eventDay=selected.toString();showEvents=true}){Text("افزودن مناسبت برای این روز")}
  if(modeAt(year,month,selected)=="شیفتی" && memberPlans.isNotEmpty()) {
   Divider()
+  TextButton(onClick={showSwapDialog=true}){Text("جابه‌جایی شیفت با همکار از این تاریخ به بعد")}
   Text("وضعیت شیفت همکاران",fontWeight=FontWeight.Bold)
   memberPlans.forEach { member ->
    val assigned=UnifiedShiftPlan.stageForDate(member,stages.map{ShiftStageDefinition(it.name,it.days)},ay,am,ad,year,month,selected)
