@@ -307,9 +307,12 @@ if(showReports){
  }},confirmButton={TextButton(onClick={showReports=false}){Text("بستن")}})
 }
 if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیات "+fa(selected)+" "+months[month])},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
- val selectedStage=if(modeAt(year,month,selected)=="شیفتی")stageInfoAt(year,month,selected) else null
- Text("وضعیت پیش‌فرض: "+if(modeAt(year,month,selected)=="شیفتی")selectedStage?.name?:"تنظیم‌نشده" else "روزکاری")
- if(selectedStage!=null && selectedStage.name!="استراحت" && selectedStage.startTime.isNotBlank() && selectedStage.endTime.isNotBlank()) Text("ساعت حضور: "+selectedStage.startTime+" تا "+selectedStage.endTime)
+ val selectedMode=modeAt(year,month,selected)
+ val selectedStage=if(selectedMode=="شیفتی")stageInfoAt(year,month,selected) else null
+ Text("وضعیت پیش‌فرض: "+if(selectedMode=="شیفتی")selectedStage?.name?:"تنظیم‌نشده" else "روزکاری")
+ val effectiveStart=dayStart.ifBlank{if(selectedMode=="شیفتی")selectedStage?.startTime.orEmpty() else workStart}
+ val effectiveEnd=dayEnd.ifBlank{if(selectedMode=="شیفتی")selectedStage?.endTime.orEmpty() else workEnd}
+ if(selectedStage?.name!="استراحت" && effectiveStart.isNotBlank() && effectiveEnd.isNotBlank()) Text("ساعت حضور: "+effectiveStart+" تا "+effectiveEnd)
  val dayEvents=personalEvents.filter{it.day==selected && (it.kind=="ماهانه" || (it.kind=="سالانه" && it.month==month+1))}
  if(dayEvents.isNotEmpty()){Text("مناسبت‌های این روز",fontWeight=FontWeight.Bold);dayEvents.forEach{Text("• "+it.title+" ("+it.kind+")",color=Color(0xFF8A4B9D))}}
  TextButton(onClick={editingEventIndex=-1;eventTitle="";eventNotify=false;eventYear=year.toString();eventMonth=(month+1).toString();eventDay=selected.toString();showEvents=true}){Text("افزودن مناسبت برای این روز")}
