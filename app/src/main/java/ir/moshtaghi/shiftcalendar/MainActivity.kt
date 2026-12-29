@@ -33,6 +33,7 @@ import java.util.concurrent.TimeUnit
 
 private val week = listOf("ش","ی","د","س","چ","پ","ج")
 private val months = listOf("فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند")
+private fun enDigits(value:String)=value.map{if(it in '۰'..'۹') ('0'.code+(it.code-'۰'.code)).toChar() else it}.joinToString("")
 private fun validClock(value:String)=value.matches(Regex("\\d{2}:\\d{2}")) && (value.substringBefore(":").toIntOrNull()?.let{it in 0..23}==true) && (value.substringAfter(":").toIntOrNull()?.let{it in 0..59}==true)
 private fun fa(n:Int)=n.toString().map { "۰۱۲۳۴۵۶۷۸۹"[it-'0'] }.joinToString("")
 private fun pc(y:Int,m:Int,d:Int)=PersianCalendar(Locale("fa","IR")).apply { clear(); set(Calendar.YEAR,y); set(Calendar.MONTH,m); set(Calendar.DAY_OF_MONTH,d); set(Calendar.HOUR_OF_DAY,12) }
@@ -187,7 +188,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
     val weekdayName=when(weekday){Calendar.SUNDAY->"یکشنبه";Calendar.MONDAY->"دوشنبه";Calendar.TUESDAY->"سه‌شنبه";Calendar.WEDNESDAY->"چهارشنبه";Calendar.THURSDAY->"پنجشنبه";Calendar.FRIDAY->"جمعه";else->"شنبه"}
     val dayMode=modeAt(year,month,d)
     val dateKey=String.format(Locale.US,"%04d-%02d-%02d",year,month+1,d)
-    val officialHoliday=adminHolidays.split(",").map{it.trim()}.contains(dateKey)
+    val officialHoliday=adminHolidays.split(",").map{enDigits(it.trim())}.contains(dateKey)
     val holiday=officialHoliday || if(dayMode=="اداری") !adminDays.split(",").map{it.trim()}.contains(weekdayName) else weekday==Calendar.FRIDAY
     val label=if(data.substringBefore("|").isNotBlank())data.substringBefore("|") else if(dayMode=="شیفتی")stageAt(year,month,d) else if(adminDays.isBlank())"تنظیم‌نشده" else if(holiday)"تعطیل" else "روزکاری"
     val current=year==t.first&&month==t.second&&d==t.third
@@ -387,7 +388,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
   Text("روزهای کاری اداری (با ویرگول جدا کن)")
   OutlinedTextField(adminDays,{adminDays=it},minLines=2)
  }
- Text("تعطیلات رسمی و سازمانی (تاریخ‌ها را با کاما جدا کن؛ نمونه: ۱۴۰۵-۰۱-۰۱)")
+ Text("تعطیلات رسمی و سازمانی (تاریخ‌ها را با کاما جدا کن؛ نمونه: 1405-01-01)")
  OutlinedTextField(adminHolidays,{adminHolidays=it},minLines=2)
  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){listOf("شیفتی","اداری").forEach{s->FilterChip(selected=mode==s,onClick={mode=s},label={Text(s)})}}
  if(mode=="شیفتی"){
