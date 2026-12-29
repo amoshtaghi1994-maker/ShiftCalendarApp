@@ -33,6 +33,7 @@ import java.util.concurrent.TimeUnit
 
 private val week = listOf("ش","ی","د","س","چ","پ","ج")
 private val months = listOf("فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند")
+private fun validClock(value:String)=value.matches(Regex("\\d{2}:\\d{2}")) && (value.substringBefore(":").toIntOrNull()?.let{it in 0..23}==true) && (value.substringAfter(":").toIntOrNull()?.let{it in 0..59}==true)
 private fun fa(n:Int)=n.toString().map { "۰۱۲۳۴۵۶۷۸۹"[it-'0'] }.joinToString("")
 private fun pc(y:Int,m:Int,d:Int)=PersianCalendar(Locale("fa","IR")).apply { clear(); set(Calendar.YEAR,y); set(Calendar.MONTH,m); set(Calendar.DAY_OF_MONTH,d); set(Calendar.HOUR_OF_DAY,12) }
 private fun today():Triple<Int,Int,Int>{ val c=PersianCalendar(Locale("fa","IR")); return Triple(c.get(Calendar.YEAR),c.get(Calendar.MONTH),c.get(Calendar.DAY_OF_MONTH)) }
@@ -317,6 +318,7 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
 if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("تنظیمات برنامه")},text={Column(Modifier.heightIn(max=520.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(7.dp)){
  Text("نوع برنامه")
  Divider()
+ if(mode=="اداری"){
  Text("ساعت‌های پیش‌فرض حضور")
  Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
   OutlinedTextField(workStart,{workStart=it},Modifier.weight(1f),label={Text("شروع کار (HH:mm)")},singleLine=true)
@@ -378,6 +380,14 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
  android.widget.Toast.makeText(context,"مراحل شیفت و تاریخ شروع را کامل وارد کن.",android.widget.Toast.LENGTH_LONG).show()
  return@TextButton
  }
+ if(mode=="شیفتی" && stages.any{it.name!="استراحت" && (!validClock(it.startTime) || !validClock(it.endTime) || (it.alarmEnabled && !validClock(it.alarmTime)))}){
+ android.widget.Toast.makeText(context,"ساعت شروع و پایان هر مرحله کاری را وارد کن؛ در صورت فعال بودن آلارم، ساعت آن را هم بنویس.",android.widget.Toast.LENGTH_LONG).show()
+ return@TextButton
+ }
+ if(mode=="اداری" && (!validClock(workStart) || !validClock(workEnd))){
+ android.widget.Toast.makeText(context,"ساعت شروع و پایان کار اداری را وارد کن.",android.widget.Toast.LENGTH_LONG).show()
+ return@TextButton
+ }
  if(mode=="اداری" && adminDays.isBlank()){
  android.widget.Toast.makeText(context,"روزهای کاری اداری را وارد کن.",android.widget.Toast.LENGTH_LONG).show()
  return@TextButton
@@ -386,13 +396,13 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
  if(!prefs.contains("mode_initial") && mode.isNotBlank()) editor.putString("mode_initial",mode)
  editor.putString("mode_date_"+String.format(Locale.US,"%04d-%02d-%02d",applyY,applyM+1,applyD),mode)
  editor.putString("mode",mode)
- if(mode=="شیفتی" && stages.isNotEmpty() && ay>=1403 && am in 0..11 && ad in 1..31) editor.putString("cycle_"+String.format(Locale.US,"%04d-%02d-%02d",applyY,applyM+1,applyD),ay.toString()+","+ (am+1)+","+ad+"|"+stages.joinToString(";"){"${it.name},${it.days}"})
+ if(mode=="شیفتی" && stages.isNotEmpty() && ay>=1403 && am in 0..11 && ad in 1..31) editor.putString("cycle_"+String.format(Locale.US,"%04d-%02d-%02d",applyY,applyM+1,applyD),ay.toString()+","+ (am+1)+","+ad+"|"+stages.joinToString(";"){"${it.name.replace(","," ")},${it.days},${it.startTime},${it.endTime},${if(it.alarmEnabled)"1" else "0"},${it.alarmTime}"})
  if(ay>=1403 && am in 0..11 && ad in 1..31) editor.putInt("ay",ay).putInt("am",am).putInt("ad",ad)
  editor.putString("stages",stages.joinToString(";") { "${it.name.replace(","," ")},${it.days},${it.startTime},${it.endTime},${if(it.alarmEnabled)"1" else "0"},${it.alarmTime}" })
  .putString("alarm_time",alarmTime).putBoolean("alarm_enabled",alarmEnabled && alarmTime.matches(Regex("\\d{2}:\\d{2}")))
  .putString("work_start",workStart).putString("work_end",workEnd)
  .putString("coworkers",coworkerNames).putString("member_plans",memberPlansText).putString("admin_days",adminDays).apply()
- if(alarmEnabled && alarmTime.matches(Regex("\\d{2}:\\d{2}")))try{WorkAlarm.schedule(context,alarmTime)}catch(_:SecurityException){}
+ if(mode=="اداری" && alarmEnabled && validClock(alarmTime))try{WorkAlarm.schedule(context,alarmTime)}catch(_:SecurityException){}
  editor.putBoolean("onboarding_complete",true).apply()
  showModeChoice=false
  showSettings=false
