@@ -25,5 +25,6 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.core:core-ktx:1.15.0")
+    implementation("com.ibm.icu:icu4j:76.1")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
