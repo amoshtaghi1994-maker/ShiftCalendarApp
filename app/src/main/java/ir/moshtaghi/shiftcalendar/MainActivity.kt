@@ -298,6 +298,7 @@ if(showEvents) AlertDialog(
     val item=PersonalEvent(clean,eventKind,0,if(eventKind=="ماهانه")0 else m,d,eventNotify,offsets,if(validTime)enDigits(eventReminderTime) else "09:00")
     val updated=if(editingEventIndex in personalEvents.indices) personalEvents.toMutableList().also{it[editingEventIndex]=item} else personalEvents+item
     prefs.edit().putString("personal_events",updated.joinToString(";"){listOf(it.title,it.kind,it.year.toString(),it.month.toString(),it.day.toString(),if(it.notify)"1" else "0",it.offsets,it.time).joinToString("~")}).apply()
+    if(eventNotify) requestExactAlarmAccess(context)
     if(eventNotify && android.os.Build.VERSION.SDK_INT>=33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED && context is Activity) ActivityCompat.requestPermissions(context,arrayOf(Manifest.permission.POST_NOTIFICATIONS),992)
     refresh++;eventTitle="";eventDay="";eventNotify=false;eventReminder1=false;eventReminder3=false;eventReminder0=false;eventReminderTime="";editingEventIndex=-1
    }
@@ -440,6 +441,7 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
   customExceptionTypes=customExceptionTypes+ex
   prefs.edit().putString("custom_exception_types",customExceptionTypes.joinToString("~")).apply()
  }
+ if(dayAlarmMode=="روشن") requestExactAlarmAccess(context)
  if(dayAlarmMode=="روشن" && android.os.Build.VERSION.SDK_INT>=33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED && context is Activity) ActivityCompat.requestPermissions(context,arrayOf(Manifest.permission.POST_NOTIFICATIONS),994)
  prefs.edit().putString(dayKey(year,month,selected),if(ex.isBlank()&&note.isBlank()&&dayStart.isBlank()&&dayEnd.isBlank()&&dayAlarmMode=="پیش‌فرض")"" else value).apply();refresh++;WorkAlarm.scheduleNext(context);selected=0}){Text("ذخیره")}},dismissButton={TextButton(onClick={prefs.edit().remove(dayKey(year,month,selected)).apply();refresh++;WorkAlarm.scheduleNext(context);selected=0}){Text("بازگشت به پیش‌فرض")}})
 if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("تنظیمات برنامه")},text={Column(Modifier.heightIn(max=520.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(7.dp)){
@@ -555,6 +557,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
  .putString("work_start",enDigits(workStart)).putString("work_end",enDigits(workEnd))
  .putString("coworkers",coworkerNames).putString("member_plans",memberPlansText).putString("admin_days",adminDays).putString("admin_holidays",adminHolidays).apply()
  val wantsAlarm=(mode=="اداری" && alarmEnabled) || (mode=="شیفتی" && stages.any{it.alarmEnabled}) || prefs.all.any{(key,value)->key.startsWith("day_") && (value as? String)?.split("|")?.let{it.getOrNull(4)=="روشن"}==true}
+ if(wantsAlarm) requestExactAlarmAccess(context)
  if(wantsAlarm && android.os.Build.VERSION.SDK_INT>=33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED && context is Activity) ActivityCompat.requestPermissions(context,arrayOf(Manifest.permission.POST_NOTIFICATIONS),993)
  WorkAlarm.scheduleNext(context)
  editor.putBoolean("onboarding_complete",true).apply()
