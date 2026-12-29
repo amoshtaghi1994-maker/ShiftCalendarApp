@@ -88,7 +88,7 @@ object EventNotifications {
         return null
     }
 
-    private fun scheduleNext(context: Context, id: Int, title: String, kind: String, month: Int, day: Int, offset: Int, time: String) {
+    fun scheduleNext(context: Context, id: Int, title: String, kind: String, month: Int, day: Int, offset: Int, time: String) {
         val at = nextTime(kind, month, day, offset, time) ?: return
         val intent = Intent(context, EventReminderReceiver::class.java).setAction(ACTION)
             .putExtra("id", id).putExtra("title", title).putExtra("kind", kind)
@@ -130,9 +130,6 @@ class EventReminderReceiver : BroadcastReceiver() {
         val offset = intent.getIntExtra("offset", 0)
         val time = intent.getStringExtra("time") ?: "09:00"
         EventNotifications.show(context, id, title, offset)
-        EventNotifications.javaClass // keep receiver independent of UI lifecycle
-        val method = EventNotifications::class.java.getDeclaredMethod("scheduleNext", Context::class.java, Int::class.javaPrimitiveType, String::class.java, String::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, String::class.java)
-        method.isAccessible = true
-        method.invoke(EventNotifications, context, id, title, kind, month, day, offset, time)
+        EventNotifications.scheduleNext(context, id, title, kind, month, day, offset, time)
     }
 }
