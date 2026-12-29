@@ -68,10 +68,10 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
   var eventDay by remember{mutableStateOf(t.third.toString())}
  var editingEventIndex by remember{mutableIntStateOf(-1)}
  var eventNotify by remember{mutableStateOf(false)}
- var eventReminder1 by remember{mutableStateOf(true)}
+ var eventReminder1 by remember{mutableStateOf(false)}
  var eventReminder3 by remember{mutableStateOf(false)}
  var eventReminder0 by remember{mutableStateOf(false)}
- var eventReminderTime by remember{mutableStateOf("09:00")}
+ var eventReminderTime by remember{mutableStateOf("")}
  var refresh by remember{mutableIntStateOf(0)}
  var ex by remember{mutableStateOf("")}
  var note by remember{mutableStateOf("")}
