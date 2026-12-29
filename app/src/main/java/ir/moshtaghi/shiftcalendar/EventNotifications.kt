@@ -29,17 +29,17 @@ object EventNotifications {
         }
         val newIds = mutableListOf<Int>()
         raw.split(";").forEachIndexed { eventIndex, line ->
-            if (line.isBlank()) return@forEachIndexed
+            if (line.isBlank()) return@forEachIndexedIndexed
             val p = line.split("~")
-            if (p.size < 5) return@forEach
+            if (p.size < 5) return@forEachIndexed
             val title = p[0]
             val kind = p[1]
-            val month = p[3].toIntOrNull() ?: return@forEach
-            val day = p[4].toIntOrNull() ?: return@forEach
+            val month = p[3].toIntOrNull() ?: return@forEachIndexed
+            val day = p[4].toIntOrNull() ?: return@forEachIndexed
             val enabled = p.getOrNull(5) == "1"
             val offsets = p.getOrNull(6).orEmpty().split(",").mapNotNull { it.toIntOrNull() }.filter { it in 0..30 }.distinct()
             val time = p.getOrNull(7) ?: "09:00"
-            if (!enabled || offsets.isEmpty() || day !in 1..31) return@forEach
+            if (!enabled || offsets.isEmpty() || day !in 1..31) return@forEachIndexed
             offsets.forEach { offset ->
                 val id = ((eventIndex.toString() + "|" + title + "|" + kind + "|" + month + "|" + day + "|" + offset).hashCode() and 0x7fffffff).coerceAtLeast(1)
                 newIds.add(id)
