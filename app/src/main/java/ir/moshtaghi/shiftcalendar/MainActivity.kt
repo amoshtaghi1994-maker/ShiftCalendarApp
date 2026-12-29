@@ -9,39 +9,104 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import java.util.Calendar
 import java.util.Locale
+import java.util.concurrent.TimeUnit
 
-private val week = listOf("ش", "ی", "د", "س", "چ", "پ", "ج")
-private fun fa(n:Int):String = n.toString().map { "۰۱۲۳۴۵۶۷۸۹"[it-'0'] }.joinToString("")
-private fun pc(y:Int,m:Int,d:Int)=PersianCalendar(Locale("fa","IR")).apply { clear(); set(Calendar.YEAR,y); set(Calendar.MONTH,m); set(Calendar.DAY_OF_MONTH,d) }
-private fun today():Triple<Int,Int,Int> { val c=PersianCalendar(Locale("fa","IR")); return Triple(c.get(Calendar.YEAR),c.get(Calendar.MONTH),c.get(Calendar.DAY_OF_MONTH)) }
-private val months=listOf("فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند")
-class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState:Bundle?){ super.onCreate(savedInstanceState); setContent { CalendarApp() } } }
+private val week = listOf("ش","ی","د","س","چ","پ","ج")
+private val months = listOf("فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند")
+private fun fa(n:Int)=n.toString().map { "۰۱۲۳۴۵۶۷۸۹"[it-'0'] }.joinToString("")
+private fun pc(y:Int,m:Int,d:Int)=PersianCalendar(Locale("fa","IR")).apply { clear(); set(Calendar.YEAR,y); set(Calendar.MONTH,m); set(Calendar.DAY_OF_MONTH,d); set(Calendar.HOUR_OF_DAY,12) }
+private fun today():Triple<Int,Int,Int>{ val c=PersianCalendar(Locale("fa","IR")); return Triple(c.get(Calendar.YEAR),c.get(Calendar.MONTH),c.get(Calendar.DAY_OF_MONTH)) }
+private data class Stage(val name:String,val days:Int)
+class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);setContent{CalendarApp()}} }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun CalendarApp(){
- val t=today(); var y by remember { mutableIntStateOf(t.first) }; var m by remember { mutableIntStateOf(t.second) }
- var mode by remember { mutableStateOf("شیفتی") }; var stages by remember { mutableStateOf(listOf("صبح","شب","استراحت")) }
- var chosen by remember { mutableIntStateOf(0) }; var exc by remember { mutableStateOf("") }; var memo by remember { mutableStateOf("") }; var settings by remember { mutableStateOf(false) }
- val ctx=androidx.compose.ui.platform.LocalContext.current; val prefs=remember { ctx.getSharedPreferences("calendar",0) }
- LaunchedEffect(Unit){ mode=prefs.getString("mode","شیفتی") ?: "شیفتی" }
- val count=pc(y,m,1).getActualMaximum(Calendar.DAY_OF_MONTH); val offset=(pc(y,m,1).get(Calendar.DAY_OF_WEEK)+5)%7
- MaterialTheme(colorScheme=lightColorScheme(primary=Color(0xFF245B80))) { CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
- Scaffold(topBar={TopAppBar(title={Text("تقویم کاری من",fontWeight=FontWeight.Bold)},actions={TextButton(onClick={settings=true}){Text("تنظیمات")}})}) { p-> Column(Modifier.fillMaxSize().padding(p).padding(10.dp)) {
- Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){ TextButton(onClick={if(m==0){m=11;y--}else m--}){Text("قبلی")}; Text(months[m]+" "+fa(y),style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold); TextButton(onClick={if(m==11){m=0;y++}else m++}){Text("بعدی")} }
- Row(Modifier.fillMaxWidth()){week.forEach{Text(it,Modifier.weight(1f),fontWeight=FontWeight.Bold)} }
+ val context=LocalContext.current
+ val prefs=remember{context.getSharedPreferences("shift_calendar",0)}
+ val t=today()
+ var year by remember{mutableIntStateOf(t.first)}
+ var month by remember{mutableIntStateOf(t.second)}
+ var mode by remember{mutableStateOf(prefs.getString("mode","شیفتی")?:"شیفتی")}
+ var stages by remember{mutableStateOf(listOf(Stage("صبح",4),Stage("شب",4),Stage("استراحت",4)))}
+ var ay by remember{mutableIntStateOf(prefs.getInt("ay",1403))}
+ var am by remember{mutableIntStateOf(prefs.getInt("am",9))}
+ var ad by remember{mutableIntStateOf(prefs.getInt("ad",4))}
+ var selected by remember{mutableIntStateOf(0)}
+ var showSettings by remember{mutableStateOf(false)}
+ var refresh by remember{mutableIntStateOf(0)}
+ var ex by remember{mutableStateOf("")}
+ var note by remember{mutableStateOf("")}
+ var newName by remember{mutableStateOf("")}
+ var newDays by remember{mutableStateOf("4")}
+ val saved=remember(refresh){prefs.all.filterKeys{it.startsWith("day_")}.mapValues{it.value as? String?:""}}
+ fun dayKey(y:Int,m:Int,d:Int)="day_"+y+"_"+m+"_"+d
+ fun stageAt(y:Int,m:Int,d:Int):String{
+  val diff=TimeUnit.MILLISECONDS.toDays(pc(y,m,d).timeInMillis-pc(ay,am,ad).timeInMillis).toInt()
+  val cycle=stages.sumOf{it.days.coerceAtLeast(1)}
+  var pos=((diff%cycle)+cycle)%cycle
+  for(s in stages){if(pos<s.days)return s.name;pos-=s.days}
+  return stages.first().name
+ }
+ val count=pc(year,month,1).getActualMaximum(Calendar.DAY_OF_MONTH)
+ val offset=(pc(year,month,1).get(Calendar.DAY_OF_WEEK)+5)%7
  val days=(0 until offset).map{0}+(1..count).toList()
- LazyVerticalGrid(columns=GridCells.Fixed(7),modifier=Modifier.weight(1f)){items(days){d-> if(d==0) Spacer(Modifier.height(78.dp)) else { val current=y==t.first&&m==t.second&&d==t.third; val label=if(mode=="شیفتی") stages[((y*372+m*31+d)%stages.size)] else "روزکاری"; Card(Modifier.padding(3.dp).height(78.dp).fillMaxWidth().clickable{chosen=d;exc="";memo=""},colors=CardDefaults.cardColors(containerColor=if(current) Color(0xFFDCEAF4) else Color(0xFFF0F2F4))){Column(Modifier.fillMaxSize().padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){Text(fa(d),fontWeight=if(current) FontWeight.ExtraBold else FontWeight.Medium);Text(label,style=MaterialTheme.typography.labelSmall)}} } } }
- Text("حالت برنامه: "+mode,Modifier.align(Alignment.CenterHorizontally),color=MaterialTheme.colorScheme.primary)
- } }
- if(chosen>0) AlertDialog(onDismissRequest={chosen=0},title={Text("روز "+fa(chosen))},text={Column{Text("وضعیت: "+(if(mode=="شیفتی") stages[((y*372+m*31+chosen)%stages.size)] else "روزکاری"));OutlinedTextField(exc,{exc=it},label={Text("استثنا")});OutlinedTextField(memo,{memo=it},label={Text("یادداشت")})}},confirmButton={TextButton(onClick={chosen=0}){Text("ذخیره")}},dismissButton={TextButton(onClick={chosen=0}){Text("بستن")}})
- if(settings) AlertDialog(onDismissRequest={settings=false},title={Text("تنظیمات")},text={Column{Text("نوع برنامه");Row{listOf("شیفتی","اداری").forEach{s->FilterChip(selected=mode==s,onClick={mode=s;prefs.edit().putString("mode",s).apply()},label={Text(s)})}};Text("مراحل چرخه");stages.forEachIndexed{i,s->Row(verticalAlignment=Alignment.CenterVertically){Text(s,Modifier.weight(1f));TextButton(onClick={stages=stages.toMutableList().also{it.removeAt(i)}.ifEmpty{listOf("صبح")}}){Text("حذف")}}};var newStage by remember{mutableStateOf("")};OutlinedTextField(newStage,{newStage=it},label={Text("مرحله جدید")});TextButton(onClick={if(newStage.isNotBlank()){stages=stages+newStage;newStage=""}}){Text("افزودن")}},confirmButton={TextButton(onClick={settings=false}){Text("تمام")}})
- } }
+ MaterialTheme(colorScheme=lightColorScheme(primary=Color(0xFF245B80))){
+ CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Rtl){
+ Scaffold(topBar={TopAppBar(title={Text("تقویم کاری من",fontWeight=FontWeight.Bold)},actions={TextButton(onClick={showSettings=true}){Text("تنظیمات")}})}){p->
+ Column(Modifier.fillMaxSize().padding(p).padding(10.dp)){
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
+   TextButton(onClick={if(month==0){month=11;year--}else month--}){Text("ماه قبل")}
+   Text(months[month]+" "+fa(year),style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
+   TextButton(onClick={if(month==11){month=0;year++}else month++}){Text("ماه بعد")}
+  }
+  Row(Modifier.fillMaxWidth()){week.forEach{Text(it,Modifier.weight(1f),fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)}}
+  LazyVerticalGrid(columns=GridCells.Fixed(7),modifier=Modifier.weight(1f)){
+   items(days){d->if(d==0)Spacer(Modifier.height(78.dp))else{
+    val k=dayKey(year,month,d);val data=saved[k].orEmpty();val holiday=pc(year,month,d).get(Calendar.DAY_OF_WEEK)==Calendar.FRIDAY
+    val label=if(data.isNotBlank())data.substringBefore("|") else if(mode=="شیفتی")stageAt(year,month,d) else if(holiday)"تعطیل" else "روزکاری"
+    val current=year==t.first&&month==t.second&&d==t.third
+    Card(Modifier.padding(3.dp).height(78.dp).fillMaxWidth().clickable{selected=d;ex=data.substringBefore("|");note=data.substringAfter("|","")},shape=RoundedCornerShape(12.dp),colors=CardDefaults.cardColors(containerColor=if(current)Color(0xFFDCEAF4)else if(holiday)Color(0xFFFFEEEE)else if(label=="استراحت")Color(0xFFE9E9E9)else Color(0xFFF0F4F7))){
+     Column(Modifier.fillMaxSize().padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+      Text(fa(d),fontWeight=if(current)FontWeight.ExtraBold else FontWeight.Medium,color=if(holiday)Color.Red else Color.Black)
+      Text(label,style=MaterialTheme.typography.labelSmall,maxLines=1)
+      if(data.isNotBlank())Text("●",color=Color(0xFFB36B36))
+     }
+    }
+   }}
+  }
+  Text("حالت برنامه: "+mode,Modifier.align(Alignment.CenterHorizontally),color=MaterialTheme.colorScheme.primary)
+ }
+}
+if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیات "+fa(selected)+" "+months[month])},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+ Text("وضعیت پیش‌فرض: "+if(mode=="شیفتی")stageAt(year,month,selected)else"روزکاری")
+ OutlinedTextField(ex,{ex=it},label={Text("استثنا (مرخصی، مأموریت و...)")},singleLine=true)
+ OutlinedTextField(note,{note=it},label={Text("یادداشت")},minLines=2)
+}},confirmButton={TextButton(onClick={prefs.edit().putString(dayKey(year,month,selected),if(ex.isBlank()&&note.isBlank())"" else ex+"|"+note).apply();refresh++;selected=0}){Text("ذخیره")}},dismissButton={TextButton(onClick={prefs.edit().remove(dayKey(year,month,selected)).apply();refresh++;selected=0}){Text("بازگشت به پیش‌فرض")}})
+if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("تنظیمات برنامه")},text={Column(verticalArrangement=Arrangement.spacedBy(7.dp)){
+ Text("نوع برنامه")
+ Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){listOf("شیفتی","اداری").forEach{s->FilterChip(selected=mode==s,onClick={mode=s;prefs.edit().putString("mode",s).apply()},label={Text(s)})}}
+ if(mode=="شیفتی"){
+  Text("مراحل چرخه و تعداد روز")
+  stages.forEachIndexed{i,s->Row(verticalAlignment=Alignment.CenterVertically){Text(s.name+" - "+fa(s.days)+" روز",Modifier.weight(1f));TextButton(onClick={if(stages.size>1)stages=stages.toMutableList().also{it.removeAt(i)}}){Text("حذف")}}}
+  OutlinedTextField(newName,{newName=it},label={Text("نام مرحله جدید")},singleLine=true)
+  OutlinedTextField(newDays,{newDays=it.filter{c->c.isDigit()}},label={Text("تعداد روز")},singleLine=true)
+  TextButton(onClick={val n=newDays.toIntOrNull()?:1;if(newName.isNotBlank()&&n>0){stages=stages+Stage(newName,n);newName=""}}){Text("افزودن مرحله")}
+  Text("تاریخ شروع چرخه")
+  Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){OutlinedTextField(ay.toString(),{ay=it.toIntOrNull()?:ay},Modifier.weight(1f),label={Text("سال")});OutlinedTextField((am+1).toString(),{am=((it.toIntOrNull()?:am+1)-1).coerceIn(0,11)},Modifier.weight(1f),label={Text("ماه")});OutlinedTextField(ad.toString(),{ad=(it.toIntOrNull()?:ad).coerceIn(1,31)},Modifier.weight(1f),label={Text("روز")})}
+ }
+}},confirmButton={TextButton(onClick={prefs.edit().putInt("ay",ay).putInt("am",am).putInt("ad",ad).apply();showSettings=false}){Text("ذخیره")}})
+}
+}
 }
