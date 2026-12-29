@@ -38,12 +38,13 @@ object WorkAlarm {
             "شیفتی" -> {
                 val current=(prefs.getString("stages","") ?: "")
                 val histories=prefs.all.filterKeys{it.startsWith("cycle_")}.values.mapNotNull{it as? String}
-                (listOf(current)+histories.mapNotNull{it.substringAfter("|",missingDelimiterValue="").takeIf{v->v.isNotBlank()}}).any{raw->
+                val stageAlarm=(listOf(current)+histories.mapNotNull{it.substringAfter("|",missingDelimiterValue="").takeIf{v->v.isNotBlank()}}).any{raw->
                     raw.split(";").any { row ->
                         val p=row.split(",")
                         p.size>=6 && p[4]=="1" && validTime(p[5]) && p[0]!="استراحت"
                     }
                 }
+                stageAlarm || prefs.all.any{(key,value)->key.startsWith("day_") && (value as? String)?.split("|")?.let{it.getOrNull(4)=="روشن" && validTime(it.getOrNull(5).orEmpty())}==true}
             }
             else -> false
         }
@@ -166,20 +167,23 @@ object WorkAlarm {
     }
 
     private fun nextShift(prefs:android.content.SharedPreferences,now:Long):Long? {
+        val exceptionNext=nextExceptionAlarm(prefs,now)
+        var normalNext:Long?=null
         for(offset in 0..740) {
             val date=PersianCalendar(Locale("fa","IR")).apply { timeInMillis=now; add(Calendar.DAY_OF_MONTH,offset) }
             val override=dayAlarmOverride(prefs,date.get(Calendar.YEAR),date.get(Calendar.MONTH),date.get(Calendar.DAY_OF_MONTH))
             if(override.first=="خاموش") continue
             val stage=stageForDate(prefs,date.get(Calendar.YEAR),date.get(Calendar.MONTH),date.get(Calendar.DAY_OF_MONTH))
-            val time=if(override.first=="روشن" && validTime(override.second)) override.second else {
-                if(stage==null || stage.name=="استراحت" || !stage.enabled || !validTime(stage.time)) continue
-                stage.time
+            val time=when {
+                override.first=="روشن" -> override.second.takeIf{validTime(it)} ?: continue
+                stage==null || stage.name=="استراحت" || !stage.enabled || !validTime(stage.time) -> continue
+                else -> stage.time
             }
             val p=time.split(":").map{it.toInt()}
             date.set(Calendar.HOUR_OF_DAY,p[0]);date.set(Calendar.MINUTE,p[1]);date.set(Calendar.SECOND,0);date.set(Calendar.MILLISECOND,0)
-            if(date.timeInMillis>now) return date.timeInMillis
+            if(date.timeInMillis>now){normalNext=date.timeInMillis;break}
         }
-        return null
+        return listOfNotNull(normalNext,exceptionNext).minOrNull()
     }
 
     private fun cancelPending(context:Context) {
