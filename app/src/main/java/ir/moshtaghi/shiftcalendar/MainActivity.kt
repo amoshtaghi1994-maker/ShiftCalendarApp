@@ -102,6 +102,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
   }
  }
  var adminDays by remember{mutableStateOf(prefs.getString("admin_days","")?:"")}
+ var adminHolidays by remember{mutableStateOf(prefs.getString("admin_holidays","")?:"")}
  val saved=remember(refresh){prefs.all.filterKeys{it.startsWith("day_")}.mapValues { entry -> entry.value as? String ?: "" }}
   val personalEvents=remember(refresh){(prefs.getString("personal_events","")?: "").split(";").mapNotNull{raw->val p=raw.split("~");if(p.size>=5)runCatching{PersonalEvent(p[0],p[1],p[2].toInt(),p[3].toInt(),p[4].toInt(),p.getOrNull(5)=="1",p.getOrNull(6).orEmpty(),p.getOrNull(7)?:"09:00")}.getOrNull()else null}}
  LaunchedEffect(refresh){EventNotifications.sync(context,prefs.getString("personal_events","")?: "")}
