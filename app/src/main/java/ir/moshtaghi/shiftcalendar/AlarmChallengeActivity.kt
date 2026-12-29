@@ -88,8 +88,8 @@ class AlarmChallengeActivity : Activity() {
             Toast.makeText(this, "حروف صحیح نیست؛ آلارم همچنان فعال است.", Toast.LENGTH_SHORT).show()
             return
         }
-        getSharedPreferences(WorkAlarm.PREFS, MODE_PRIVATE).edit().putBoolean("alarm_enabled", false).apply()
         WorkAlarm.cancel(this)
+        WorkAlarm.scheduleNext(this)
         finish()
     }
 }
