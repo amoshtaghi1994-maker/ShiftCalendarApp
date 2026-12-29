@@ -294,6 +294,28 @@ if(showModeChoice) AlertDialog(
  }},
  confirmButton={}
 )
+if(showSwapDialog && selected>0) AlertDialog(
+ onDismissRequest={showSwapDialog=false},
+ title={Text("انتخاب همکار برای جابه‌جایی")},
+ text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+  Text("برنامه تو از تاریخ انتخاب‌شده به بعد با برنامه این همکار جایگزین می‌شود. روزهای گذشته تغییر نمی‌کنند.")
+  memberPlans.forEach{member->
+   OutlinedButton(onClick={
+    val replacementStages=member.sequence.map{name->stages.firstOrNull{it.name==name}?:Stage(name,1)}
+    val anchor="${year},${month+1},${selected}"
+    val raw=replacementStages.joinToString(";"){"${it.name.replace(","," ")},${it.days},${enDigits(it.startTime)},${enDigits(it.endTime)},${if(it.alarmEnabled)"1" else "0"},${enDigits(it.alarmTime)},${it.colorHex}"}
+    prefs.edit().putString("cycle_"+String.format(Locale.US,"%04d-%02d-%02d",year,month+1,selected),anchor+"|"+raw).apply()
+    refresh++
+    WorkAlarm.scheduleNext(context)
+    showSwapDialog=false
+    selected=0
+    android.widget.Toast.makeText(context,"جابه‌جایی از این تاریخ اعمال شد.",android.widget.Toast.LENGTH_LONG).show()
+   },modifier=Modifier.fillMaxWidth()){Text(member.memberName+" ("+member.sequence.joinToString(" ← ")+")")}
+  }
+ }},
+ confirmButton={TextButton(onClick={showSwapDialog=false}){Text("انصراف")}}
+)
+
 if(showReports){
  val monthEntries=saved.filterKeys{it.startsWith("day_${year}_${month+1}_")}.values
  val yearEntries=saved.filterKeys{it.startsWith("day_${year}_")}.values
