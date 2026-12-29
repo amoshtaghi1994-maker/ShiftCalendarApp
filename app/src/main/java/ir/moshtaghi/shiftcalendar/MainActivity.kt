@@ -9,6 +9,8 @@ import androidx.core.app.ActivityCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
@@ -134,7 +136,17 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
  MaterialTheme(colorScheme=lightColorScheme(primary=Color(0xFF245B80))){
  CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Rtl){
  Scaffold(topBar={TopAppBar(title={Text("تقویم کاری من",fontWeight=FontWeight.Bold)},actions={TextButton(onClick={showEvents=true}){Text("مناسبت‌ها")};TextButton(onClick={showReports=true}){Text("گزارش")};TextButton(onClick={showSettings=true}){Text("تنظیمات")}})}){p->
- Column(Modifier.fillMaxSize().padding(p).padding(10.dp)){
+ Column(Modifier.fillMaxSize().padding(p).padding(10.dp).pointerInput(year,month,yearView){
+ var drag=0f
+ detectHorizontalDragGestures(onHorizontalDrag={_,amount->drag+=amount},onDragEnd={
+  if(drag < -70f){
+   if(yearView){if(year<1433)year++}else if(year<1433||month<11){if(month==11){month=0;year++}else month++}
+  }else if(drag > 70f){
+   if(yearView){if(year>1403)year--}else if(year>1403||month>0){if(month==0){month=11;year--}else month--}
+  }
+  drag=0f
+ })
+}){
   if(yearView){
    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
     TextButton(onClick={if(year>1403)year--}){Text("سال قبل")}
