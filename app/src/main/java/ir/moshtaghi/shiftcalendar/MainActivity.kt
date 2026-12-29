@@ -1,6 +1,6 @@
 package ir.moshtaghi.shiftcalendar
 
-import android.icu.util.PersianCalendar
+import com.ibm.icu.util.PersianCalendar
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -50,7 +50,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
  var note by remember{mutableStateOf("")}
  var newName by remember{mutableStateOf("")}
  var newDays by remember{mutableStateOf("4")}
- val saved=remember(refresh){prefs.all.filterKeys{it.startsWith("day_")}.mapValues{it.value as? String?:""}}
+ val saved=remember(refresh){prefs.all.filterKeys{it.startsWith("day_")}.mapValues { entry -> entry.value as? String ?: "" }}
  fun dayKey(y:Int,m:Int,d:Int)="day_"+y+"_"+m+"_"+d
  fun stageAt(y:Int,m:Int,d:Int):String{
   val diff=TimeUnit.MILLISECONDS.toDays(pc(y,m,d).timeInMillis-pc(ay,am,ad).timeInMillis).toInt()
