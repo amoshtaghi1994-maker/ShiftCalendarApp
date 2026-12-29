@@ -64,7 +64,7 @@ class AlarmToneService : Service() {
         handler.removeCallbacks(stopTone)
         stopPlayer()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) stopForeground(STOP_FOREGROUND_REMOVE)
-        else @Suppress("DEPRECATION") stopForeground(true)
+        else stopForeground(true)
         super.onDestroy()
     }
 
