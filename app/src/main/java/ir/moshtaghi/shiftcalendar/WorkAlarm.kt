@@ -33,7 +33,8 @@ object WorkAlarm {
     fun isEnabled(context:Context):Boolean {
         val prefs=context.getSharedPreferences(PREFS,Context.MODE_PRIVATE)
         return when(prefs.getString("mode","")) {
-            "اداری" -> prefs.getBoolean("alarm_enabled",false) && validTime(prefs.getString("alarm_time","") ?: "")
+            "اداری" -> (prefs.getBoolean("alarm_enabled",false) && validTime(prefs.getString("alarm_time","") ?: "")) ||
+                prefs.all.any{(key,value)->key.startsWith("day_") && (value as? String)?.split("|")?.let{it.getOrNull(4)=="روشن" && validTime(it.getOrNull(5).orEmpty())}==true}
             "شیفتی" -> {
                 val current=(prefs.getString("stages","") ?: "")
                 val histories=prefs.all.filterKeys{it.startsWith("cycle_")}.values.mapNotNull{it as? String}
@@ -78,9 +79,10 @@ object WorkAlarm {
 
     private fun nextAdmin(prefs:android.content.SharedPreferences,now:Long):Long? {
         val days=(prefs.getString("admin_days","") ?: "").split(",").map{it.trim()}.filter{it.isNotBlank()}.toSet()
-        val time=prefs.getString("alarm_time","") ?: return null
-        if(days.isEmpty() || !validTime(time)) return null
-        val parts=time.split(":").map{it.toInt()}
+        val defaultEnabled=prefs.getBoolean("alarm_enabled",false)
+        val time=prefs.getString("alarm_time","") ?: ""
+        val parts=if(validTime(time)) time.split(":").map{it.toInt()} else listOf(0,0)
+        if(!defaultEnabled || !validTime(time) || days.isEmpty()) return nextExceptionAlarm(prefs,now)
         for(offset in 0..370) {
             val cal=PersianCalendar(Locale("fa","IR")).apply {
                 timeInMillis=now
@@ -100,9 +102,26 @@ object WorkAlarm {
                 if(cal.timeInMillis>now) return cal.timeInMillis
                 continue
             }
-            if(name in days && cal.timeInMillis>now) return cal.timeInMillis
+            if(name in days && cal.timeInMillis>now) return minOf(cal.timeInMillis,nextExceptionAlarm(prefs,now) ?: Long.MAX_VALUE)
         }
-        return null
+        return nextExceptionAlarm(prefs,now)
+    }
+
+    private fun nextExceptionAlarm(prefs:android.content.SharedPreferences,now:Long):Long? {
+        return prefs.all.mapNotNull{(key,value)->
+            if(!key.startsWith("day_")) return@mapNotNull null
+            val date=key.removePrefix("day_").split("_").mapNotNull{it.toIntOrNull()}
+            val parts=(value as? String)?.split("|") ?: return@mapNotNull null
+            if(date.size!=3 || parts.getOrNull(4)!="روشن") return@mapNotNull null
+            val time=parts.getOrNull(5).orEmpty()
+            if(!validTime(time)) return@mapNotNull null
+            val hm=time.split(":").map{it.toInt()}
+            val cal=PersianCalendar(Locale("fa","IR")).apply {
+                clear();set(Calendar.YEAR,date[0]);set(Calendar.MONTH,date[1]-1);set(Calendar.DAY_OF_MONTH,date[2])
+                set(Calendar.HOUR_OF_DAY,hm[0]);set(Calendar.MINUTE,hm[1]);set(Calendar.SECOND,0);set(Calendar.MILLISECOND,0)
+            }
+            cal.timeInMillis.takeIf{it>now}
+        }.minOrNull()
     }
 
     private fun parseStages(raw:String):List<StageAlarm> = raw.split(";").mapNotNull { row ->
