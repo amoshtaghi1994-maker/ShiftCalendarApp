@@ -65,6 +65,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
  var workStart by remember{mutableStateOf(prefs.getString("work_start","07:00")?:"07:00")}
  var workEnd by remember{mutableStateOf(prefs.getString("work_end","15:00")?:"15:00")}
  var coworkerNames by remember{mutableStateOf(prefs.getString("coworkers","A,B,C")?:"A,B,C")}
+ var memberPlansText by remember{mutableStateOf(prefs.getString("member_plans","A:صبح;B:عصر;C:شب")?:"A:صبح;B:عصر;C:شب")}
  var adminDays by remember{mutableStateOf(prefs.getString("admin_days","شنبه,یکشنبه,دوشنبه,سه‌شنبه,چهارشنبه")?:"شنبه,یکشنبه,دوشنبه,سه‌شنبه,چهارشنبه")}
  val saved=remember(refresh){prefs.all.filterKeys{it.startsWith("day_")}.mapValues { entry -> entry.value as? String ?: "" }}
  fun dayKey(y:Int,m:Int,d:Int)="day_"+y+"_"+m+"_"+d
@@ -184,6 +185,10 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
   Text("فعال باشد")
  }
  OutlinedTextField(alarmTime,{alarmTime=it},label={Text("ساعت آلارم (HH:mm)")},singleLine=true)
+ Text("برنامه افراد و همکاران")
+ Text("برای هر نفر یک خط بنویس: نام:شیفت. برای چرخشی، شیفت‌ها را با > جدا کن.")
+ OutlinedTextField(memberPlansText,{memberPlansText=it},minLines=3,maxLines=5,label={Text("مثال: علی:صبح>شب>استراحت\nرضا:عصر")})
+ Text("یک شیفت = ثابت؛ چند شیفت = چرخشی. می‌توانی افراد ثابت و چرخشی را کنار هم داشته باشی.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.secondary)
  Text("گروه‌ها / همکاران (با ویرگول جدا کن)")
  OutlinedTextField(coworkerNames,{coworkerNames=it},singleLine=true)
  if(mode=="اداری"){
@@ -214,7 +219,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
  .putString("stages",stages.joinToString(";") { "${it.name},${it.days}" })
  .putString("alarm_time",alarmTime).putBoolean("alarm_enabled",alarmEnabled)
  .putString("work_start",workStart).putString("work_end",workEnd)
- .putString("coworkers",coworkerNames).putString("admin_days",adminDays).apply()
+ .putString("coworkers",coworkerNames).putString("member_plans",memberPlansText).putString("admin_days",adminDays).apply()
  if(alarmEnabled)try{WorkAlarm.schedule(context,alarmTime)}catch(_:SecurityException){}
  showSettings=false
 }){Text("ذخیره")}})
