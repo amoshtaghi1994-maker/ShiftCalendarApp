@@ -54,6 +54,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
  var applyD by remember{mutableIntStateOf(t.third)}
  var selected by remember{mutableIntStateOf(0)}
  var showSettings by remember{mutableStateOf(false)}
+ var showReports by remember{mutableStateOf(false)}
  var refresh by remember{mutableIntStateOf(0)}
  var ex by remember{mutableStateOf("")}
  var note by remember{mutableStateOf("")}
@@ -103,7 +104,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
  val days=(0 until offset).map{0}+(1..count).toList()
  MaterialTheme(colorScheme=lightColorScheme(primary=Color(0xFF245B80))){
  CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Rtl){
- Scaffold(topBar={TopAppBar(title={Text("تقویم کاری من",fontWeight=FontWeight.Bold)},actions={TextButton(onClick={showSettings=true}){Text("تنظیمات")}})}){p->
+ Scaffold(topBar={TopAppBar(title={Text("تقویم کاری من",fontWeight=FontWeight.Bold)},actions={TextButton(onClick={showReports=true}){Text("گزارش")};TextButton(onClick={showSettings=true}){Text("تنظیمات")}})}){p->
  Column(Modifier.fillMaxSize().padding(p).padding(10.dp)){
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
    TextButton(onClick={if(year>1403||month>0){if(month==0){month=11;year--}else month--}}){Text("ماه قبل")}
@@ -131,6 +132,24 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
   }
   Text("حالت برنامه: "+mode,Modifier.align(Alignment.CenterHorizontally),color=MaterialTheme.colorScheme.primary)
  }
+}
+if(showReports){
+ val monthEntries=saved.filterKeys{it.startsWith("day_${year}_${month+1}_")}.values
+ val yearEntries=saved.filterKeys{it.startsWith("day_${year}_")}.values
+ fun countKind(items:Collection<String>,kind:String)=items.count{it.substringBefore("|").trim()==kind}
+ AlertDialog(onDismissRequest={showReports=false},title={Text("گزارش مرخصی و اضافه‌کاری")},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+  Text("ماه ${months[month]} ${fa(year)}",fontWeight=FontWeight.Bold)
+  Text("مرخصی: ${fa(countKind(monthEntries,"مرخصی"))} روز")
+  Text("مرخصی ساعتی: ${fa(countKind(monthEntries,"مرخصی ساعتی"))} روز")
+  Text("ماموریت: ${fa(countKind(monthEntries,"ماموریت"))} روز")
+  Text("اضافه‌کاری: ${fa(countKind(monthEntries,"اضافه‌کاری"))} روز")
+  Divider()
+  Text("جمع سال ${fa(year)}",fontWeight=FontWeight.Bold)
+  Text("مرخصی: ${fa(countKind(yearEntries,"مرخصی"))} روز")
+  Text("مرخصی ساعتی: ${fa(countKind(yearEntries,"مرخصی ساعتی"))} روز")
+  Text("ماموریت: ${fa(countKind(yearEntries,"ماموریت"))} روز")
+  Text("اضافه‌کاری: ${fa(countKind(yearEntries,"اضافه‌کاری"))} روز")
+ }},confirmButton={TextButton(onClick={showReports=false}){Text("بستن")}})
 }
 if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیات "+fa(selected)+" "+months[month])},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
  Text("وضعیت پیش‌فرض: "+if(modeAt(year,month,selected)=="شیفتی")stageAt(year,month,selected)else"روزکاری")
