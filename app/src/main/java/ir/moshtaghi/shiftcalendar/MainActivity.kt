@@ -225,6 +225,9 @@ if(showReports){
 }
 if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیات "+fa(selected)+" "+months[month])},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
  Text("وضعیت پیش‌فرض: "+if(modeAt(year,month,selected)=="شیفتی")stageAt(year,month,selected)else"روزکاری")
+ val dayEvents=personalEvents.filter{it.day==selected && (it.kind=="ماهانه" || (it.kind=="سالانه" && it.month==month+1))}
+ if(dayEvents.isNotEmpty()){Text("مناسبت‌های این روز",fontWeight=FontWeight.Bold);dayEvents.forEach{Text("• "+it.title+" ("+it.kind+")",color=Color(0xFF8A4B9D))}}
+ TextButton(onClick={eventYear=year.toString();eventMonth=(month+1).toString();eventDay=selected.toString();showEvents=true}){Text("افزودن مناسبت برای این روز")}
  if(modeAt(year,month,selected)=="شیفتی" && memberPlans.isNotEmpty()) {
   Divider()
   Text("وضعیت شیفت همکاران",fontWeight=FontWeight.Bold)
