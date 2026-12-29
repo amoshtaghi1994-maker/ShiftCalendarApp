@@ -34,9 +34,15 @@ object WorkAlarm {
         val prefs=context.getSharedPreferences(PREFS,Context.MODE_PRIVATE)
         return when(prefs.getString("mode","")) {
             "اداری" -> prefs.getBoolean("alarm_enabled",false) && validTime(prefs.getString("alarm_time","") ?: "")
-            "شیفتی" -> (prefs.getString("stages","") ?: "").split(";").any { row ->
-                val p=row.split(",")
-                p.size>=6 && p[4]=="1" && validTime(p[5]) && p[0]!="استراحت"
+            "شیفتی" -> {
+                val current=(prefs.getString("stages","") ?: "")
+                val histories=prefs.all.filterKeys{it.startsWith("cycle_")}.values.mapNotNull{it as? String}
+                (listOf(current)+histories.mapNotNull{it.substringAfter("|",missingDelimiterValue="").takeIf{v->v.isNotBlank()}}).any{raw->
+                    raw.split(";").any { row ->
+                        val p=row.split(",")
+                        p.size>=6 && p[4]=="1" && validTime(p[5]) && p[0]!="استراحت"
+                    }
+                }
             }
             else -> false
         }
@@ -94,16 +100,17 @@ object WorkAlarm {
 
     private fun stageForDate(prefs:android.content.SharedPreferences,y:Int,m:Int,d:Int):StageAlarm? {
         val target=String.format(Locale.US,"%04d-%02d-%02d",y,m+1,d)
-        val history=prefs.all.filterKeys{it.startsWith("cycle_")}.mapNotNull{(key,value)->
+        val allHistory=prefs.all.filterKeys{it.startsWith("cycle_")}.mapNotNull{(key,value)->
             val date=key.removePrefix("cycle_")
             val raw=value as? String ?: return@mapNotNull null
-            if(date>target) return@mapNotNull null
             val halves=raw.split("|",limit=2)
             if(halves.size!=2) return@mapNotNull null
             val anchor=halves[0].split(",").mapNotNull{it.toIntOrNull()}
             val stages=parseStages(halves[1])
             if(anchor.size!=3 || stages.isEmpty()) null else Triple(date,anchor,stages)
-        }.maxByOrNull{it.first}
+        }
+        val history=allHistory.filter{it.first<=target}.maxByOrNull{it.first}
+        if(history==null && allHistory.isNotEmpty()) return null
         val anchorY=history?.second?.get(0) ?: prefs.getInt("ay",0)
         val anchorM=(history?.second?.get(1) ?: (prefs.getInt("am",-1)+1))-1
         val anchorD=history?.second?.get(2) ?: prefs.getInt("ad",0)
