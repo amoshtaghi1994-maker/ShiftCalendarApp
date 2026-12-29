@@ -28,7 +28,8 @@ object EventNotifications {
             if (pi != null) manager.cancel(pi)
         }
         val newIds = mutableListOf<Int>()
-        raw.split(";").filter { it.isNotBlank() }.forEach { line ->
+        raw.split(";").forEachIndexed { eventIndex, line ->
+            if (line.isBlank()) return@forEachIndexed
             val p = line.split("~")
             if (p.size < 5) return@forEach
             val title = p[0]
@@ -40,7 +41,7 @@ object EventNotifications {
             val time = p.getOrNull(7) ?: "09:00"
             if (!enabled || offsets.isEmpty() || day !in 1..31) return@forEach
             offsets.forEach { offset ->
-                val id = ((title + "|" + kind + "|" + month + "|" + day + "|" + offset).hashCode() and 0x7fffffff).coerceAtLeast(1)
+                val id = ((eventIndex.toString() + "|" + title + "|" + kind + "|" + month + "|" + day + "|" + offset).hashCode() and 0x7fffffff).coerceAtLeast(1)
                 newIds.add(id)
                 scheduleNext(context, id, title, kind, month, day, offset, time)
             }
@@ -107,7 +108,7 @@ object EventNotifications {
         val nm = context.getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) nm.createNotificationChannel(NotificationChannel(CHANNEL, "یادآور مناسبت‌ها", NotificationManager.IMPORTANCE_DEFAULT))
         val open = PendingIntent.getActivity(context, id + 900000, Intent(context, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val whenText = if (offset == 0) "امروز" else "$offset روز دیگر"
+        val whenText = if (offset == 0) "امروز" else "$offset روز مانده"
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle(title)
