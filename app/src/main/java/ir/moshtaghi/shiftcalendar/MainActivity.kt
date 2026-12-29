@@ -209,7 +209,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
   Checkbox(checked=alarmEnabled,onCheckedChange={enabled->
    alarmEnabled=enabled
    prefs.edit().putBoolean("alarm_enabled",enabled).putString("alarm_time",alarmTime).apply()
-   if(enabled){
+   if(enabled && alarmTime.matches(Regex("\\d{2}:\\d{2}"))){
     if(android.os.Build.VERSION.SDK_INT>=33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED && context is Activity) ActivityCompat.requestPermissions(context,arrayOf(Manifest.permission.POST_NOTIFICATIONS),991)
     try{WorkAlarm.schedule(context,alarmTime)}catch(_:SecurityException){android.widget.Toast.makeText(context,"مجوز آلارم دقیق را از تنظیمات اندروید فعال کن.",android.widget.Toast.LENGTH_LONG).show()}
    }else WorkAlarm.cancel(context)
@@ -244,15 +244,13 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
  if(!prefs.contains("mode_initial") && mode.isNotBlank()) editor.putString("mode_initial",mode)
  editor.putString("mode_date_"+String.format(Locale.US,"%04d-%02d-%02d",applyY,applyM+1,applyD),mode)
  editor.putString("mode",mode)
- val hasHistory=prefs.all.keys.any{it.startsWith("cycle_")}
- 
  if(mode=="شیفتی" && stages.isNotEmpty() && ay>=1403 && am in 0..11 && ad in 1..31) editor.putString("cycle_"+String.format(Locale.US,"%04d-%02d-%02d",applyY,applyM+1,applyD),ay.toString()+","+ (am+1)+","+ad+"|"+stages.joinToString(";"){"${it.name},${it.days}"})
  if(ay>=1403 && am in 0..11 && ad in 1..31) editor.putInt("ay",ay).putInt("am",am).putInt("ad",ad)
  editor.putString("stages",stages.joinToString(";") { "${it.name},${it.days}" })
  .putString("alarm_time",alarmTime).putBoolean("alarm_enabled",alarmEnabled && alarmTime.matches(Regex("\\d{2}:\\d{2}")))
  .putString("work_start",workStart).putString("work_end",workEnd)
  .putString("coworkers",coworkerNames).putString("member_plans",memberPlansText).putString("admin_days",adminDays).apply()
- if(alarmEnabled)try{WorkAlarm.schedule(context,alarmTime)}catch(_:SecurityException){}
+ if(alarmEnabled && alarmTime.matches(Regex("\\d{2}:\\d{2}")))try{WorkAlarm.schedule(context,alarmTime)}catch(_:SecurityException){}
  editor.putBoolean("onboarding_complete",true).apply()
  showModeChoice=false
  showSettings=false
