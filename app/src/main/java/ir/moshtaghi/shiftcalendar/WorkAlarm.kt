@@ -81,8 +81,9 @@ object WorkAlarm {
         if(pauseUntil>now){scheduleResume(context,pauseUntil);return}
         if(pauseUntil>0L)prefs.edit().putLong("alarm_pause_until",0L).apply()
         if(!isEnabled(context)) return
-        val mode=prefs.getString("mode","") ?: ""
-        val next=if(mode=="اداری") nextAdmin(prefs,now) else nextShift(prefs,now)
+        val adminNext=nextAdmin(prefs,now)
+        val shiftNext=nextShift(prefs,now)
+        val next=listOfNotNull(adminNext,shiftNext).minOrNull()
         if(next!=null) scheduleAt(context,next)
     }
 
