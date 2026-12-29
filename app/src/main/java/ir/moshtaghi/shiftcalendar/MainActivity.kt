@@ -2,6 +2,10 @@ package ir.moshtaghi.shiftcalendar
 
 import com.ibm.icu.util.PersianCalendar
 import android.os.Bundle
+import android.Manifest
+import android.app.Activity
+import android.content.pm.PackageManager
+import androidx.core.app.ActivityCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
@@ -50,6 +54,12 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
  var note by remember{mutableStateOf("")}
  var newName by remember{mutableStateOf("")}
  var newDays by remember{mutableStateOf("4")}
+ var alarmEnabled by remember{mutableStateOf(prefs.getBoolean("alarm_enabled",false))}
+ var alarmTime by remember{mutableStateOf(prefs.getString("alarm_time","06:00")?:"06:00")}
+ var workStart by remember{mutableStateOf(prefs.getString("work_start","07:00")?:"07:00")}
+ var workEnd by remember{mutableStateOf(prefs.getString("work_end","15:00")?:"15:00")}
+ var coworkerNames by remember{mutableStateOf(prefs.getString("coworkers","A,B,C")?:"A,B,C")}
+ var adminDays by remember{mutableStateOf(prefs.getString("admin_days","شنبه,یکشنبه,دوشنبه,سه‌شنبه,چهارشنبه")?:"شنبه,یکشنبه,دوشنبه,سه‌شنبه,چهارشنبه")}
  val saved=remember(refresh){prefs.all.filterKeys{it.startsWith("day_")}.mapValues { entry -> entry.value as? String ?: "" }}
  fun dayKey(y:Int,m:Int,d:Int)="day_"+y+"_"+m+"_"+d
  fun stageAt(y:Int,m:Int,d:Int):String{
@@ -96,6 +106,31 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
 }},confirmButton={TextButton(onClick={prefs.edit().putString(dayKey(year,month,selected),if(ex.isBlank()&&note.isBlank())"" else ex+"|"+note).apply();refresh++;selected=0}){Text("ذخیره")}},dismissButton={TextButton(onClick={prefs.edit().remove(dayKey(year,month,selected)).apply();refresh++;selected=0}){Text("بازگشت به پیش‌فرض")}})
 if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("تنظیمات برنامه")},text={Column(verticalArrangement=Arrangement.spacedBy(7.dp)){
  Text("نوع برنامه")
+ Divider()
+ Text("ساعت‌های پیش‌فرض حضور")
+ Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+  OutlinedTextField(workStart,{workStart=it},Modifier.weight(1f),label={Text("شروع کار (HH:mm)")},singleLine=true)
+  OutlinedTextField(workEnd,{workEnd=it},Modifier.weight(1f),label={Text("پایان کار (HH:mm)")},singleLine=true)
+ }
+ Text("آلارم روزانه")
+ Row(verticalAlignment=Alignment.CenterVertically){
+  Checkbox(checked=alarmEnabled,onCheckedChange={enabled->
+   alarmEnabled=enabled
+   prefs.edit().putBoolean("alarm_enabled",enabled).putString("alarm_time",alarmTime).apply()
+   if(enabled){
+    if(android.os.Build.VERSION.SDK_INT>=33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED && context is Activity) ActivityCompat.requestPermissions(context,arrayOf(Manifest.permission.POST_NOTIFICATIONS),991)
+    try{WorkAlarm.schedule(context,alarmTime)}catch(_:SecurityException){android.widget.Toast.makeText(context,"مجوز آلارم دقیق را از تنظیمات اندروید فعال کن.",android.widget.Toast.LENGTH_LONG).show()}
+   }else WorkAlarm.cancel(context)
+  })
+  Text("فعال باشد")
+ }
+ OutlinedTextField(alarmTime,{alarmTime=it},label={Text("ساعت آلارم (HH:mm)")},singleLine=true)
+ Text("گروه‌ها / همکاران (با ویرگول جدا کن)")
+ OutlinedTextField(coworkerNames,{coworkerNames=it},singleLine=true)
+ if(mode=="اداری"){
+  Text("روزهای کاری اداری (با ویرگول جدا کن)")
+  OutlinedTextField(adminDays,{adminDays=it},minLines=2)
+ }
  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){listOf("شیفتی","اداری").forEach{s->FilterChip(selected=mode==s,onClick={mode=s;prefs.edit().putString("mode",s).apply()},label={Text(s)})}}
  if(mode=="شیفتی"){
   Text("مراحل چرخه و تعداد روز")
@@ -106,7 +141,15 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
   Text("تاریخ شروع چرخه")
   Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){OutlinedTextField(ay.toString(),{ay=it.toIntOrNull()?:ay},Modifier.weight(1f),label={Text("سال")});OutlinedTextField((am+1).toString(),{am=((it.toIntOrNull()?:am+1)-1).coerceIn(0,11)},Modifier.weight(1f),label={Text("ماه")});OutlinedTextField(ad.toString(),{ad=(it.toIntOrNull()?:ad).coerceIn(1,31)},Modifier.weight(1f),label={Text("روز")})}
  }
-}},confirmButton={TextButton(onClick={prefs.edit().putInt("ay",ay).putInt("am",am).putInt("ad",ad).putString("stages",stages.joinToString(";") { "${it.name},${it.days}" }).apply();showSettings=false}){Text("ذخیره")}})
+}},confirmButton={TextButton(onClick={
+ prefs.edit().putInt("ay",ay).putInt("am",am).putInt("ad",ad)
+ .putString("stages",stages.joinToString(";") { "${it.name},${it.days}" })
+ .putString("alarm_time",alarmTime).putBoolean("alarm_enabled",alarmEnabled)
+ .putString("work_start",workStart).putString("work_end",workEnd)
+ .putString("coworkers",coworkerNames).putString("admin_days",adminDays).apply()
+ if(alarmEnabled)try{WorkAlarm.schedule(context,alarmTime)}catch(_:SecurityException){}
+ showSettings=false
+}){Text("ذخیره")}})
 }
 }
 }
