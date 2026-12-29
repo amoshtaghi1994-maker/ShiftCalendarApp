@@ -110,7 +110,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
   }
   return entries.maxByOrNull{it.first}?.second ?: prefs.getString("mode_initial",prefs.getString("mode","") ?: "") ?: ""
  }
- fun stageAt(y:Int,m:Int,d:Int):String{
+ fun stageInfoAt(y:Int,m:Int,d:Int):Stage?{
   val target=String.format(Locale.US,"%04d-%02d-%02d",y,m+1,d)
   val allHistory=prefs.all.filterKeys{it.startsWith("cycle_")}.mapNotNull{(key,value)->
    val date=key.removePrefix("cycle_")
@@ -122,20 +122,21 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
    if(anchor.size!=3||parsed.isEmpty())null else Triple(date,anchor,parsed)
   }
   val history=allHistory.filter{it.first<=target}.maxByOrNull{it.first}
-  if(history==null && allHistory.isNotEmpty()) return "تنظیم‌نشده"
-  if(history==null && (ay<1403 || am !in 0..11 || ad !in 1..31 || stages.isEmpty())) return "تنظیم‌نشده"
+  if(history==null && allHistory.isNotEmpty()) return null
+  if(history==null && (ay<1403 || am !in 0..11 || ad !in 1..31 || stages.isEmpty())) return null
   val anchorY=history?.second?.get(0)?:ay
   val anchorM=(history?.second?.get(1)?:am+1)-1
   val anchorD=history?.second?.get(2)?:ad
   val activeStages=history?.third?:stages
   val diff=TimeUnit.MILLISECONDS.toDays(pc(y,m,d).timeInMillis-pc(anchorY,anchorM,anchorD).timeInMillis).toInt()
-  if(diff<0 || activeStages.isEmpty()) return "تنظیم‌نشده"
+  if(diff<0 || activeStages.isEmpty()) return null
   val cycle=activeStages.sumOf{it.days.coerceAtLeast(1)}
-  if(cycle<=0) return "تنظیم‌نشده"
+  if(cycle<=0) return null
   var pos=((diff%cycle)+cycle)%cycle
-  for(s in activeStages){if(pos<s.days)return s.name;pos-=s.days}
-  return activeStages.first().name
+  for(s in activeStages){if(pos<s.days)return s;pos-=s.days}
+  return activeStages.firstOrNull()
  }
+ fun stageAt(y:Int,m:Int,d:Int):String=stageInfoAt(y,m,d)?.name ?: "تنظیم‌نشده"
  val count=pc(year,month,1).getActualMaximum(Calendar.DAY_OF_MONTH)
  val offset=pc(year,month,1).get(Calendar.DAY_OF_WEEK)%7
  val days=(0 until offset).map{0}+(1..count).toList()
@@ -294,7 +295,9 @@ if(showReports){
  }},confirmButton={TextButton(onClick={showReports=false}){Text("بستن")}})
 }
 if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیات "+fa(selected)+" "+months[month])},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
- Text("وضعیت پیش‌فرض: "+if(modeAt(year,month,selected)=="شیفتی")stageAt(year,month,selected)else"روزکاری")
+ val selectedStage=if(modeAt(year,month,selected)=="شیفتی")stageInfoAt(year,month,selected) else null
+ Text("وضعیت پیش‌فرض: "+if(modeAt(year,month,selected)=="شیفتی")selectedStage?.name?:"تنظیم‌نشده" else "روزکاری")
+ if(selectedStage!=null && selectedStage.name!="استراحت" && selectedStage.startTime.isNotBlank() && selectedStage.endTime.isNotBlank()) Text("ساعت حضور: "+selectedStage.startTime+" تا "+selectedStage.endTime)
  val dayEvents=personalEvents.filter{it.day==selected && (it.kind=="ماهانه" || (it.kind=="سالانه" && it.month==month+1))}
  if(dayEvents.isNotEmpty()){Text("مناسبت‌های این روز",fontWeight=FontWeight.Bold);dayEvents.forEach{Text("• "+it.title+" ("+it.kind+")",color=Color(0xFF8A4B9D))}}
  TextButton(onClick={editingEventIndex=-1;eventTitle="";eventNotify=false;eventYear=year.toString();eventMonth=(month+1).toString();eventDay=selected.toString();showEvents=true}){Text("افزودن مناسبت برای این روز")}
