@@ -128,9 +128,13 @@ class MainActivity:ComponentActivity(){
  var memberAnchorYear by remember{mutableStateOf(if(prefs.getInt("member_ay",0)>=1403)prefs.getInt("member_ay",0).toString() else "")}
  var memberAnchorMonth by remember{mutableStateOf(if(prefs.getInt("member_am",-1) in 0..11)(prefs.getInt("member_am",-1)+1).toString() else "")}
  var memberAnchorDay by remember{mutableStateOf(if(prefs.getInt("member_ad",0) in 1..31)prefs.getInt("member_ad",0).toString() else "")}
- val coworkerAy=enDigits(memberAnchorYear).toIntOrNull()?:ay
- val coworkerAm=(enDigits(memberAnchorMonth).toIntOrNull()?.minus(1))?:am
- val coworkerAd=enDigits(memberAnchorDay).toIntOrNull()?:ad
+ val parsedMemberAy=enDigits(memberAnchorYear).toIntOrNull()?:0
+ val parsedMemberAm=(enDigits(memberAnchorMonth).toIntOrNull()?.minus(1))?:-1
+ val parsedMemberAd=enDigits(memberAnchorDay).toIntOrNull()?:0
+ val memberAnchorValid=parsedMemberAy in 1403..1433 && parsedMemberAm in 0..11 && parsedMemberAd in 1..31
+ val coworkerAy=if(memberAnchorValid)parsedMemberAy else ay
+ val coworkerAm=if(memberAnchorValid)parsedMemberAm else am
+ val coworkerAd=if(memberAnchorValid)parsedMemberAd else ad
  val memberPlans = remember(memberPlansText) {
   memberPlansText.split(";").mapNotNull { line ->
    val parts=line.split(":",limit=2)
@@ -567,7 +571,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
  editor.putString("stages",stages.joinToString(";") { "${it.name.replace(","," ")},${it.days},${enDigits(it.startTime)},${enDigits(it.endTime)},${if(it.alarmEnabled)"1" else "0"},${enDigits(it.alarmTime)},${it.colorHex},${it.subtitle.replace(","," ").replace(";"," ")}" })
  .putString("alarm_time",enDigits(alarmTime)).putBoolean("alarm_enabled",mode=="اداری" && alarmEnabled && validClock(alarmTime))
  .putString("work_start",enDigits(workStart)).putString("work_end",enDigits(workEnd))
- .putString("coworkers",coworkerNames).putString("member_plans",memberPlansText).putInt("member_ay",enDigits(memberAnchorYear).toIntOrNull()?:0).putInt("member_am",(enDigits(memberAnchorMonth).toIntOrNull()?.minus(1))?:-1).putInt("member_ad",enDigits(memberAnchorDay).toIntOrNull()?:0).putString("admin_days",adminDays).putString("admin_holidays",adminHolidays).apply()
+ .putString("coworkers",coworkerNames).putString("member_plans",memberPlansText).putInt("member_ay",if(memberAnchorValid)parsedMemberAy else 0).putInt("member_am",if(memberAnchorValid)parsedMemberAm else -1).putInt("member_ad",if(memberAnchorValid)parsedMemberAd else 0).putString("admin_days",adminDays).putString("admin_holidays",adminHolidays).apply()
  val wantsAlarm=(mode=="اداری" && alarmEnabled) || (mode=="شیفتی" && stages.any{it.alarmEnabled}) || prefs.all.any{(key,value)->key.startsWith("day_") && (value as? String)?.split("|")?.let{it.getOrNull(4)=="روشن"}==true}
  if(wantsAlarm) requestExactAlarmAccess(context)
  if(wantsAlarm && android.os.Build.VERSION.SDK_INT>=33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED && context is Activity) ActivityCompat.requestPermissions(context,arrayOf(Manifest.permission.POST_NOTIFICATIONS),993)
