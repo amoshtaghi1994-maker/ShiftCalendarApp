@@ -160,7 +160,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
  val days=(0 until offset).map{0}+(1..count).toList()
  MaterialTheme(colorScheme=lightColorScheme(primary=Color(0xFF245B80))){
  CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Rtl){
- Scaffold(topBar={TopAppBar(title={Text("تقویم کاری من",fontWeight=FontWeight.Bold)},actions={TextButton(onClick={editingEventIndex=-1;eventTitle="";showEvents=true}){Text("مناسبت‌ها")};TextButton(onClick={showReports=true}){Text("گزارش")};TextButton(onClick={showSettings=true}){Text("تنظیمات")}})}){p->
+ Scaffold(topBar={TopAppBar(title={Text("تقویم کاری من",fontWeight=FontWeight.Bold)},actions={TextButton(onClick={editingEventIndex=-1;eventTitle="";eventNotify=false;eventReminder1=false;eventReminder3=false;eventReminder0=false;eventReminderTime="";showEvents=true}){Text("مناسبت‌ها")};TextButton(onClick={showReports=true}){Text("گزارش")};TextButton(onClick={showSettings=true}){Text("تنظیمات")}})}){p->
  Column(Modifier.fillMaxSize().padding(p).padding(10.dp).pointerInput(year,month,yearView){
  var drag=0f
  detectHorizontalDragGestures(onHorizontalDrag={_,amount->drag+=amount},onDragEnd={
@@ -268,7 +268,7 @@ if(showEvents) AlertDialog(
     val updated=if(editingEventIndex in personalEvents.indices) personalEvents.toMutableList().also{it[editingEventIndex]=item} else personalEvents+item
     prefs.edit().putString("personal_events",updated.joinToString(";"){listOf(it.title,it.kind,it.year.toString(),it.month.toString(),it.day.toString(),if(it.notify)"1" else "0",it.offsets,it.time).joinToString("~")}).apply()
     if(eventNotify && android.os.Build.VERSION.SDK_INT>=33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED && context is Activity) ActivityCompat.requestPermissions(context,arrayOf(Manifest.permission.POST_NOTIFICATIONS),992)
-    refresh++;eventTitle="";eventDay="";editingEventIndex=-1
+    refresh++;eventTitle="";eventDay="";eventNotify=false;eventReminder1=false;eventReminder3=false;eventReminder0=false;eventReminderTime="";editingEventIndex=-1
    }
   },modifier=Modifier.fillMaxWidth()){Text(if(editingEventIndex>=0)"ذخیره تغییرات" else "ثبت مناسبت")}
   Divider()
@@ -361,7 +361,7 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
  if(selectedStage?.name!="استراحت" && effectiveStart.isNotBlank() && effectiveEnd.isNotBlank()) Text("ساعت حضور: "+effectiveStart+" تا "+effectiveEnd)
  val dayEvents=personalEvents.filter{it.day==selected && (it.kind=="ماهانه" || (it.kind=="سالانه" && it.month==month+1))}
  if(dayEvents.isNotEmpty()){Text("مناسبت‌های این روز",fontWeight=FontWeight.Bold);dayEvents.forEach{Text("• "+it.title+" ("+it.kind+")",color=Color(0xFF8A4B9D))}}
- TextButton(onClick={editingEventIndex=-1;eventTitle="";eventNotify=false;eventYear=year.toString();eventMonth=(month+1).toString();eventDay=selected.toString();showEvents=true}){Text("افزودن مناسبت برای این روز")}
+ TextButton(onClick={editingEventIndex=-1;eventTitle="";eventNotify=false;eventReminder1=false;eventReminder3=false;eventReminder0=false;eventReminderTime="";eventYear=year.toString();eventMonth=(month+1).toString();eventDay=selected.toString();showEvents=true}){Text("افزودن مناسبت برای این روز")}
  if(modeAt(year,month,selected)=="شیفتی" && memberPlans.isNotEmpty()) {
   Divider()
   TextButton(onClick={showSwapDialog=true}){Text("جابه‌جایی شیفت با همکار از این تاریخ به بعد")}
