@@ -361,6 +361,33 @@ private fun SettingsTile(title:String,subtitle:String,onClick:()->Unit){
  }
 }
 
+if(showResetConfirm) AlertDialog(
+ onDismissRequest={showResetConfirm=false},
+ title={Text("پاک‌سازی و شروع مجدد؟")},
+ text={Text("تمام تنظیمات و برنامه‌های کاری، تاریخچه تغییر حالت و استثناهای روزانه پاک می‌شوند. رویدادهای شخصی حذف نمی‌شوند. این کار قابل بازگشت نیست.")},
+ confirmButton={TextButton(onClick={
+  val editor=prefs.edit()
+  prefs.all.keys.filter{key->key.startsWith("day_") || key.startsWith("mode_date_") || key.startsWith("cycle_") || key.startsWith("admin_config_")}.forEach{editor.remove(it)}
+  listOf("mode","mode_initial","stages","ay","am","ad","alarm_enabled","alarm_time","work_start","work_end","admin_days","admin_holidays","admin_day_hours","weekly_off_days","custom_exception_types","coworkers","member_plans","member_ay","member_am","member_ad","onboarding_complete").forEach{editor.remove(it)}
+  editor.apply()
+  runCatching{WorkAlarm.cancel(context)}
+  mode=""
+  stages=listOf(Stage("",1))
+  ay=0;am=-1;ad=0
+  anchorYearInput="";anchorMonthInput="";anchorDayInput=""
+  alarmEnabled=false;alarmTime=""
+  workStart="";workEnd=""
+  adminDays="";adminHolidays="";adminDayHoursText="";weeklyOffDays=emptyList()
+  coworkerNames="";memberPlansText="";memberAnchorYear="";memberAnchorMonth="";memberAnchorDay=""
+  customExceptionTypes=emptyList()
+  refresh++
+  showResetConfirm=false
+  showSettings=false
+  settingsPage="home"
+  showModeChoice=true
+ }){Text("پاک‌سازی و شروع مجدد",color=Color.Red)}},
+ dismissButton={TextButton(onClick={showResetConfirm=false}){Text("انصراف")}}
+)
 if(deleteStageIndex>=0) AlertDialog(
  onDismissRequest={deleteStageIndex=-1},
  title={Text("حذف شیفت؟")},
@@ -490,7 +517,7 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
  val selectedAdminDays=selectedAdminConfig.getOrNull(0).orEmpty().split(",").map{it.trim()}
  val selectedWeekday=when(pc(year,month,selected).get(Calendar.DAY_OF_WEEK)){Calendar.SUNDAY->"یکشنبه";Calendar.MONDAY->"دوشنبه";Calendar.TUESDAY->"سه‌شنبه";Calendar.WEDNESDAY->"چهارشنبه";Calendar.THURSDAY->"پنجشنبه";Calendar.FRIDAY->"جمعه";else->"شنبه"}
  val selectedDateKey=String.format(Locale.US,"%04d-%02d-%02d",year,month+1,selected)
- val selectedHoliday=adminHolidays.split(",").map{enDigits(it.trim())}.contains(selectedDateKey) || (selectedMode=="اداری" && selectedWeekday !in selectedAdminDays) || isIranOfficialHoliday(year,month,selected) || ex=="تعطیلی سازمانی"
+ val selectedHoliday=adminHolidays.split(",").map{enDigits(it.trim())}.contains(selectedDateKey) || (selectedMode=="اداری" && (selectedWeekday !in selectedAdminDays || selectedWeekday in weeklyOffDays)) || isIranOfficialHoliday(year,month,selected) || ex=="تعطیلی سازمانی"
  val holidayReasons=listOfNotNull(if(isIranOfficialHoliday(year,month,selected))"تعطیلی رسمی تقویمی" else null,if(ex=="تعطیلی سازمانی")"تعطیلی سازمانی" else null,if(adminHolidays.split(",").map{enDigits(it.trim())}.contains(selectedDateKey))"تعطیلی ثبت‌شده" else null)
  if(holidayReasons.isNotEmpty()) Text("تعطیلی: "+holidayReasons.joinToString("، "),color=Color.Red,fontWeight=FontWeight.SemiBold)
  val defaultStatus=when(selectedMode){"شیفتی"->selectedStage?.name?:"تنظیم‌نشده";"اداری"->if(selectedAdminDays.none{it.isNotBlank()})"تنظیم‌نشده" else if(selectedHoliday)"تعطیل" else "روزکاری";else->"تنظیم‌نشده"}
