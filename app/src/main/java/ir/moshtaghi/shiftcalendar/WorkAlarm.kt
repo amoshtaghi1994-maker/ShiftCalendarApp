@@ -129,7 +129,6 @@ object WorkAlarm {
             val officialHoliday=isIranOfficialHoliday(y,m,d)
             val dayData=prefs.getString("day_${y}_${m+1}_${d}","") ?: ""
             val organizationHoliday=dayData.substringBefore("|")=="تعطیلی سازمانی"
-            val dateKey=String.format(Locale.US,"%04d-%02d-%02d",y,m+1,d)
             val registeredHoliday=(prefs.getString("admin_holidays","") ?: "").split(",").map{enDigits(it.trim())}.contains(dateKey)
             val weeklyOff=(prefs.getString("weekly_off_days","") ?: "").split(",").contains(name)
             // No default alarm on any administrative holiday or non-working day.
