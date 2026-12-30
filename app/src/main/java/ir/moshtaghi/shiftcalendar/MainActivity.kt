@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import java.util.Calendar
 import java.util.Locale
 import java.util.concurrent.TimeUnit
@@ -79,10 +80,10 @@ class MainActivity:ComponentActivity(){
 private fun NumberPicker(value:Int?, range:IntRange, label:String, onSelected:(Int)->Unit, modifier:Modifier=Modifier){
  var expanded by remember{mutableStateOf(false)}
  Box(modifier){
-  OutlinedButton(onClick={expanded=true},modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(3.dp),contentPadding=PaddingValues(horizontal=3.dp,vertical=5.dp)){
-   Column(horizontalAlignment=Alignment.CenterHorizontally){
+  OutlinedButton(onClick={expanded=true},modifier=Modifier.fillMaxWidth().heightIn(min=62.dp),shape=RoundedCornerShape(4.dp),contentPadding=PaddingValues(horizontal=8.dp,vertical=7.dp)){
+   Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(3.dp)){
     Text(label,style=MaterialTheme.typography.labelSmall,maxLines=1,softWrap=false)
-    Text(value?.let{fa(it)}.orEmpty(),fontWeight=FontWeight.Bold,maxLines=1)
+    Text(value?.let{fa(it)}.orEmpty(),fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium,maxLines=1,softWrap=false)
    }
   }
   DropdownMenu(expanded=expanded,onDismissRequest={expanded=false},modifier=Modifier.heightIn(max=320.dp)){
@@ -96,7 +97,7 @@ private fun ClockPicker(value:String,label:String,onChanged:(String)->Unit,modif
  val hour=parts.getOrNull(0)?.toIntOrNull()?.coerceIn(0,23)
  val minute=parts.getOrNull(1)?.toIntOrNull()?.coerceIn(0,59)
  Column(modifier,verticalArrangement=Arrangement.spacedBy(4.dp)){
-  Text(label,fontWeight=FontWeight.SemiBold,style=MaterialTheme.typography.bodySmall)
+  Text(label,fontWeight=FontWeight.SemiBold,style=MaterialTheme.typography.labelSmall,maxLines=1,softWrap=false,fontSize=11.sp)
   CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr){
    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
     NumberPicker(hour,0..23,"ساعت",{onChanged(String.format(Locale.US,"%02d:%02d",it,minute?:0))},Modifier.weight(1f))
@@ -124,7 +125,6 @@ private fun SettingsTile(title:String,subtitle:String,onClick:()->Unit){
  var year by remember{mutableIntStateOf(t.first)}
  var month by remember{mutableIntStateOf(t.second)}
  var yearView by remember{mutableStateOf(false)}
- var showMonthPicker by remember{mutableStateOf(false)}
  var mode by remember{mutableStateOf(prefs.getString("mode","")?:"")}
  var stages by remember{mutableStateOf<List<Stage>>(prefs.getString("stages",null)?.split(";")?.mapNotNull { item -> val p=item.split(","); if(p.size>=2 && p[1].toIntOrNull()!=null) Stage(p[0],p[1].toInt().coerceAtLeast(1),p.getOrNull(2).orEmpty(),p.getOrNull(3).orEmpty(),p.getOrNull(4)=="1",p.getOrNull(5).orEmpty(),p.getOrNull(6)?: "#F0F4F7",p.getOrNull(7).orEmpty()) else null } ?: listOf(Stage("",1)))}
  var ay by remember{mutableIntStateOf(prefs.getInt("ay",0))}
@@ -298,7 +298,7 @@ private fun SettingsTile(title:String,subtitle:String,onClick:()->Unit){
   }else{
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
    TextButton(onClick={if(year>1403||month>0){if(month==0){month=11;year--}else month--}}){Text("ماه قبل")}
-   Text(months[month]+" "+fa(year),Modifier.clickable{showMonthPicker=true},style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
+   Text(months[month]+" "+fa(year),Modifier.clickable{yearView=true},style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
    TextButton(onClick={if(year<1433||month<11){if(month==11){month=0;year++}else month++}}){Text("ماه بعد")}
   }
   }
@@ -488,14 +488,6 @@ if(showEvents) AlertDialog(
  confirmButton={TextButton(onClick={showEvents=false}){Text("بستن")}}
 )
 
-if(showMonthPicker) AlertDialog(
- onDismissRequest={showMonthPicker=false},
- title={Text("انتخاب ماه")},
- text={Column(Modifier.heightIn(max=360.dp).verticalScroll(rememberScrollState())){
-  months.forEachIndexed{index,name->TextButton(onClick={month=index;showMonthPicker=false},modifier=Modifier.fillMaxWidth()){Text(name)}}
- }},
- confirmButton={TextButton(onClick={showMonthPicker=false}){Text("بستن")}}
- )
  if(showModeChoice) AlertDialog(
  onDismissRequest={},
  title={Text("کدام حالت کاری مد نظر شماست؟")},
@@ -534,10 +526,12 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
  OutlinedTextField(note,{note=it},label={Text("یادداشت")},minLines=2)
  if(ex.isNotBlank() || dayStart.isNotBlank() || dayEnd.isNotBlank() || dayAlarmMode!="پیش‌فرض"){
   Text("ساعت حضور این روز (اختیاری)")
-  Row(horizontalArrangement=Arrangement.spacedBy(18.dp),modifier=Modifier.fillMaxWidth()){
-   ClockPicker(dayStart.takeUnless{it=="NONE"}.orEmpty(),"ساعت شروع حضور",{dayStart=it},Modifier.weight(1f))
-   ClockPicker(dayEnd.takeUnless{it=="NONE"}.orEmpty(),"ساعت پایان حضور",{dayEnd=it},Modifier.weight(1f))
-   TextButton(onClick={dayStart="NONE";dayEnd="NONE"},contentPadding=PaddingValues(horizontal=3.dp)){Text("×",color=Color.Red,style=MaterialTheme.typography.titleMedium)}
+  CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr){
+   Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth(),verticalAlignment=Alignment.Top){
+    ClockPicker(dayStart.takeUnless{it=="NONE"}.orEmpty(),"ساعت شروع حضور",{dayStart=it},Modifier.weight(1f))
+    ClockPicker(dayEnd.takeUnless{it=="NONE"}.orEmpty(),"ساعت پایان حضور",{dayEnd=it},Modifier.weight(1f))
+    TextButton(onClick={dayStart="NONE";dayEnd="NONE"},contentPadding=PaddingValues(horizontal=5.dp)){Text("×",color=Color.Red,style=MaterialTheme.typography.titleMedium)}
+   }
   }
   Text("وضعیت آلارم این روز")
   Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
@@ -598,20 +592,25 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="h
     val isWorkday=chosenDays.contains(day)
     val oldConfig=listOf("",workStart,workEnd,"","",adminDayHoursText)
     val hours=adminHoursFor(day,oldConfig)
-    Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.fillMaxWidth()){
-     Checkbox(checked=isWorkday,onCheckedChange={checked->
-      adminDays=if(checked)(chosenDays+day).distinct().joinToString(",") else chosenDays.filter{it!=day}.joinToString(",")
-     })
-     Text(day,fontWeight=FontWeight.SemiBold,modifier=Modifier.width(72.dp))
-     if(isWorkday){
-      CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr){
-      Row(horizontalArrangement=Arrangement.spacedBy(6.dp),modifier=Modifier.weight(1f)){
-       ClockPicker(hours.first,"شروع",{setAdminHours(day,it,hours.second)},Modifier.weight(1f))
-       ClockPicker(hours.second,"پایان",{setAdminHours(day,hours.first,it)},Modifier.weight(1f))
-       TextButton(onClick={setAdminHours(day,"","")},contentPadding=PaddingValues(horizontal=3.dp)){Text("×",color=Color.Red,style=MaterialTheme.typography.titleMedium)}
+    Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(4.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceVariant)){
+     Column(Modifier.fillMaxWidth().padding(horizontal=10.dp,vertical=8.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
+      Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.fillMaxWidth()){
+       Checkbox(checked=isWorkday,onCheckedChange={checked->
+        adminDays=if(checked)(chosenDays+day).distinct().joinToString(",") else chosenDays.filter{it!=day}.joinToString(",")
+       })
+       Text(day,fontWeight=FontWeight.SemiBold,modifier=Modifier.weight(1f))
+       if(isWorkday) TextButton(onClick={setAdminHours(day,"","")},contentPadding=PaddingValues(horizontal=8.dp)){Text("×",color=Color.Red,style=MaterialTheme.typography.titleMedium)}
+       else Text("غیرکاری",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+      }
+      if(isWorkday){
+       CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr){
+        Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth(),verticalAlignment=Alignment.Top){
+         ClockPicker(hours.first,"ساعت شروع",{setAdminHours(day,it,hours.second)},Modifier.weight(1f))
+         ClockPicker(hours.second,"ساعت پایان",{setAdminHours(day,hours.first,it)},Modifier.weight(1f))
+        }
+       }
       }
      }
-     }else Text("غیرکاری",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
     }
    }
   }
@@ -642,9 +641,15 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="h
      }
     OutlinedTextField(s.subtitle,{v->stages=stages.toMutableList().also{it[i]=it[i].copy(subtitle=v)}},Modifier.fillMaxWidth(),label={Text("توضیح کوتاه (اختیاری)")},singleLine=true)
     Text("رنگ کاشی")
-    Row(horizontalArrangement=Arrangement.spacedBy(7.dp)){
+    Row(horizontalArrangement=Arrangement.spacedBy(9.dp),verticalAlignment=Alignment.CenterVertically){
      listOf("#F0F4F7","#DCEAF4","#E8F5E9","#FFF3E0","#F3E5F5","#E3F2FD","#FFEBEE").forEach{hex->
-      Card(Modifier.size(30.dp).clickable{stages=stages.toMutableList().also{it[i]=it[i].copy(colorHex=hex)}},shape=RoundedCornerShape(3.dp),colors=CardDefaults.cardColors(containerColor=Color(android.graphics.Color.parseColor(hex)))){}
+      val chosen=s.colorHex.equals(hex,ignoreCase=true)
+      Card(
+       Modifier.size(36.dp).clickable{stages=stages.toMutableList().also{it[i]=it[i].copy(colorHex=hex)}},
+       shape=RoundedCornerShape(4.dp),
+       border=if(chosen) BorderStroke(2.dp,MaterialTheme.colorScheme.primary) else BorderStroke(1.dp,MaterialTheme.colorScheme.outlineVariant),
+       colors=CardDefaults.cardColors(containerColor=Color(android.graphics.Color.parseColor(hex)))
+      ){if(chosen) Box(Modifier.fillMaxSize().padding(3.dp).border(1.dp,MaterialTheme.colorScheme.primary,RoundedCornerShape(2.dp)))}
      }
     }
     }
