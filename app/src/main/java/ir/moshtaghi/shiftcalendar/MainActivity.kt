@@ -488,8 +488,8 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
  val selectedAdminDays=selectedAdminConfig.getOrNull(0).orEmpty().split(",").map{it.trim()}
  val selectedWeekday=when(pc(year,month,selected).get(Calendar.DAY_OF_WEEK)){Calendar.SUNDAY->"یکشنبه";Calendar.MONDAY->"دوشنبه";Calendar.TUESDAY->"سه‌شنبه";Calendar.WEDNESDAY->"چهارشنبه";Calendar.THURSDAY->"پنجشنبه";Calendar.FRIDAY->"جمعه";else->"شنبه"}
  val selectedDateKey=String.format(Locale.US,"%04d-%02d-%02d",year,month+1,selected)
- val selectedHoliday=adminHolidays.split(",").map{enDigits(it.trim())}.contains(selectedDateKey) || (selectedMode=="اداری" && selectedWeekday !in selectedAdminDays) || selectedWeekday in weeklyOffDays || isIranOfficialHoliday(year,month,selected) || ex=="تعطیلی سازمانی"
- val holidayReasons=listOfNotNull(if(selectedWeekday in weeklyOffDays)"تعطیلی هفتگی" else null,if(isIranOfficialHoliday(year,month,selected))"تعطیلی رسمی تقویمی" else null,if(ex=="تعطیلی سازمانی")"تعطیلی سازمانی" else null,if(adminHolidays.split(",").map{enDigits(it.trim())}.contains(selectedDateKey))"تعطیلی ثبت‌شده" else null)
+ val selectedHoliday=adminHolidays.split(",").map{enDigits(it.trim())}.contains(selectedDateKey) || (selectedMode=="اداری" && selectedWeekday !in selectedAdminDays) || isIranOfficialHoliday(year,month,selected) || ex=="تعطیلی سازمانی"
+ val holidayReasons=listOfNotNull(if(isIranOfficialHoliday(year,month,selected))"تعطیلی رسمی تقویمی" else null,if(ex=="تعطیلی سازمانی")"تعطیلی سازمانی" else null,if(adminHolidays.split(",").map{enDigits(it.trim())}.contains(selectedDateKey))"تعطیلی ثبت‌شده" else null)
  if(holidayReasons.isNotEmpty()) Text("تعطیلی: "+holidayReasons.joinToString("، "),color=Color.Red,fontWeight=FontWeight.SemiBold)
  val defaultStatus=when(selectedMode){"شیفتی"->selectedStage?.name?:"تنظیم‌نشده";"اداری"->if(selectedAdminDays.none{it.isNotBlank()})"تنظیم‌نشده" else if(selectedHoliday)"تعطیل" else "روزکاری";else->"تنظیم‌نشده"}
  Text("وضعیت پیش‌فرض: "+defaultStatus)
