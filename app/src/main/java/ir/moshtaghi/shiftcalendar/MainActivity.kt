@@ -96,7 +96,7 @@ private fun NumberPicker(value:Int?, range:IntRange, label:String, onSelected:(I
  }
 }
 @Composable
-private fun ClockPicker(value:String,label:String,onChanged:(String)->Unit,modifier:Modifier=Modifier){
+private fun ClockPicker(value:String,label:String,onChanged:(String)->Unit,modifier:Modifier=Modifier.fillMaxWidth(0.5f)){
  val parts=value.split(":")
  val hour=parts.getOrNull(0)?.toIntOrNull()?.coerceIn(0,23)
  val minute=parts.getOrNull(1)?.toIntOrNull()?.coerceIn(0,59)
@@ -645,7 +645,7 @@ if(showSettings) Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.
      Row(verticalAlignment=Alignment.CenterVertically){
       Checkbox(checked=s.alarmEnabled,onCheckedChange={v->stages=stages.toMutableList().also{it[i]=it[i].copy(alarmEnabled=v)}})
       Text("آلارم این مرحله")
-      if(s.alarmEnabled) ClockPicker(s.alarmTime,"زمان آلارم",{v->stages=stages.toMutableList().also{it[i]=it[i].copy(alarmTime=v)}},Modifier.weight(1f))
+      if(s.alarmEnabled) ClockPicker(s.alarmTime,"زمان آلارم",{v->stages=stages.toMutableList().also{it[i]=it[i].copy(alarmTime=v)}},Modifier.fillMaxWidth(0.5f))
      }
     OutlinedTextField(s.subtitle,{v->stages=stages.toMutableList().also{it[i]=it[i].copy(subtitle=v)}},Modifier.fillMaxWidth(),label={Text("توضیح کوتاه (اختیاری)")},singleLine=true)
     Text("رنگ کاشی")
