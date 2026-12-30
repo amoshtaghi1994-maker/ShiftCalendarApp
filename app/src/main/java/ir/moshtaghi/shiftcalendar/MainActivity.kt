@@ -103,9 +103,9 @@ private fun ClockPicker(value:String,label:String,onChanged:(String)->Unit,modif
  Column(modifier.height(92.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
   Text(label,fontWeight=FontWeight.SemiBold,style=MaterialTheme.typography.labelSmall,maxLines=1,softWrap=false,fontSize=11.sp,modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.Center)
   CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr){
-   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-    NumberPicker(hour,0..23,"ساعت",{onChanged(String.format(Locale.US,"%02d:%02d",it,minute?:0))},Modifier.weight(1f))
-    NumberPicker(minute,0..59,"دقیقه",{onChanged(String.format(Locale.US,"%02d:%02d",hour?:0,it))},Modifier.weight(1f))
+   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp,Alignment.CenterHorizontally),verticalAlignment=Alignment.CenterVertically){
+    NumberPicker(hour,0..23,"ساعت",{onChanged(String.format(Locale.US,"%02d:%02d",it,minute?:0))},Modifier.width(44.dp))
+    NumberPicker(minute,0..59,"دقیقه",{onChanged(String.format(Locale.US,"%02d:%02d",hour?:0,it))},Modifier.width(44.dp))
    }
   }
  }
