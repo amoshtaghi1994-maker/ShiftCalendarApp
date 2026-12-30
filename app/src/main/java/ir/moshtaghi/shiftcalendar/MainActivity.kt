@@ -91,12 +91,15 @@ private fun NumberPicker(value:Int, range:IntRange, label:String, onSelected:(In
  }
 }
 @Composable
-private fun ClockPicker(value:String,label:String,onChanged:(String)->Unit,modifier:Modifier=Modifier){
+private fun ClockPicker(value:String,label:String,onChanged:(String)->Unit,modifier:Modifier=Modifier,onClear:(()->Unit)?=null){
  val parts=value.split(":")
  val hour=parts.getOrNull(0)?.toIntOrNull()?.coerceIn(0,23)?:0
  val minute=parts.getOrNull(1)?.toIntOrNull()?.coerceIn(0,59)?:0
  Column(modifier,verticalArrangement=Arrangement.spacedBy(4.dp)){
-  Text(label,fontWeight=FontWeight.SemiBold,style=MaterialTheme.typography.bodySmall)
+  Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween,modifier=Modifier.fillMaxWidth()){
+   Text(label,fontWeight=FontWeight.SemiBold,style=MaterialTheme.typography.bodySmall)
+   if(onClear!=null) TextButton(onClick=onClear,contentPadding=PaddingValues(horizontal=4.dp,vertical=0.dp)){Text("×",color=Color.Red,style=MaterialTheme.typography.titleMedium)}
+  }
   CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr){
    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
     NumberPicker(hour,0..23,"ساعت",{onChanged(String.format(Locale.US,"%02d:%02d",it,minute))},Modifier.weight(1f))
@@ -197,6 +200,7 @@ private fun SettingsTile(title:String,subtitle:String,onClick:()->Unit){
  }
  var adminDays by remember{mutableStateOf(prefs.getString("admin_days","")?:"")}
  var adminHolidays by remember{mutableStateOf(prefs.getString("admin_holidays","")?:"")}
+ var adminDayHoursText by remember{mutableStateOf(prefs.getString("admin_day_hours","")?:"")}
  var weeklyOffDays by remember{mutableStateOf((prefs.getString("weekly_off_days","")?:"").split(",").filter{it.isNotBlank()})}
  var holidayYear by remember{mutableIntStateOf(t.first)}
  var holidayMonth by remember{mutableIntStateOf(t.second+1)}
@@ -214,6 +218,18 @@ private fun SettingsTile(title:String,subtitle:String,onClick:()->Unit){
   }
   val raw=history.maxByOrNull{it.first}?.second ?: if(prefs.all.keys.none{it.startsWith("admin_config_")}) listOf(prefs.getString("admin_days","")?:"",prefs.getString("work_start","")?:"",prefs.getString("work_end","")?:"",if(prefs.getBoolean("alarm_enabled",false))"1" else "0",prefs.getString("alarm_time","")?:"").joinToString("~") else ""
   return raw.split("~")
+ }
+ fun adminHoursFor(day:String,config:List<String>):Pair<String,String>{
+  val raw=config.getOrNull(5).orEmpty()
+  val row=raw.split(";").firstOrNull{it.substringBefore("~")==day}
+  if(row!=null){val p=row.split("~");return (p.getOrNull(1).orEmpty()) to (p.getOrNull(2).orEmpty())}
+  if(raw.isBlank()) return config.getOrNull(1).orEmpty() to config.getOrNull(2).orEmpty()
+  return "" to ""
+ }
+ fun setAdminHours(day:String,start:String,end:String){
+  val rows=adminDayHoursText.split(";").filter{it.isNotBlank() && it.substringBefore("~")!=day}.toMutableList()
+  if(start.isNotBlank() || end.isNotBlank()) rows.add("$day~${enDigits(start)}~${enDigits(end)}")
+  adminDayHoursText=rows.joinToString(";")
  }
  fun modeAt(y:Int,m:Int,d:Int):String {
   val target=String.format(Locale.US,"%04d-%02d-%02d",y,m+1,d)
@@ -318,8 +334,9 @@ private fun SettingsTile(title:String,subtitle:String,onClick:()->Unit){
      note=parts.getOrNull(1).orEmpty()
      val defaultStage=if(dayMode=="شیفتی")stageInfoAt(year,month,d) else null
      val defaultAdmin=if(dayMode=="اداری")adminConfigAt(year,month,d) else emptyList()
-     dayStart=parts.getOrNull(2).orEmpty().ifBlank{defaultStage?.startTime.orEmpty().ifBlank{defaultAdmin.getOrNull(1).orEmpty()}}
-     dayEnd=parts.getOrNull(3).orEmpty().ifBlank{defaultStage?.endTime.orEmpty().ifBlank{defaultAdmin.getOrNull(2).orEmpty()}}
+     val defaultAdminHours=adminHoursFor(weekdayName,defaultAdmin)
+     dayStart=parts.getOrNull(2).orEmpty().let{if(it=="NONE")"NONE" else it.ifBlank{defaultStage?.startTime.orEmpty().ifBlank{defaultAdminHours.first}}}
+     dayEnd=parts.getOrNull(3).orEmpty().let{if(it=="NONE")"NONE" else it.ifBlank{defaultStage?.endTime.orEmpty().ifBlank{defaultAdminHours.second}}}
      dayAlarmMode=parts.getOrNull(4)?.takeIf{it in listOf("پیش‌فرض","روشن","خاموش")} ?: "پیش‌فرض"
      dayAlarmTime=parts.getOrNull(5).orEmpty()
     },shape=RoundedCornerShape(3.dp),colors=CardDefaults.cardColors(containerColor=if(dayMode=="شیفتی")stageColor else if(holidayMark)Color(0xFFFFEEEE)else Color(0xFFF0F4F7)),border=if(data.isNotBlank())BorderStroke(1.dp,Color.Red)else null){
@@ -474,8 +491,9 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
  val selectedHoliday=adminHolidays.split(",").map{enDigits(it.trim())}.contains(selectedDateKey) || (selectedMode=="اداری" && selectedWeekday !in selectedAdminDays) || selectedWeekday in weeklyOffDays
  val defaultStatus=when(selectedMode){"شیفتی"->selectedStage?.name?:"تنظیم‌نشده";"اداری"->if(selectedAdminDays.none{it.isNotBlank()})"تنظیم‌نشده" else if(selectedHoliday)"تعطیل" else "روزکاری";else->"تنظیم‌نشده"}
  Text("وضعیت پیش‌فرض: "+defaultStatus)
- val effectiveStart=dayStart.ifBlank{if(selectedMode=="شیفتی")selectedStage?.startTime.orEmpty() else selectedAdminConfig.getOrNull(1).orEmpty()}
- val effectiveEnd=dayEnd.ifBlank{if(selectedMode=="شیفتی")selectedStage?.endTime.orEmpty() else selectedAdminConfig.getOrNull(2).orEmpty()}
+ val selectedAdminHours=adminHoursFor(selectedWeekday,selectedAdminConfig)
+ val effectiveStart=if(dayStart=="NONE")"" else dayStart.ifBlank{if(selectedMode=="شیفتی")selectedStage?.startTime.orEmpty() else selectedAdminHours.first}
+ val effectiveEnd=if(dayEnd=="NONE")"" else dayEnd.ifBlank{if(selectedMode=="شیفتی")selectedStage?.endTime.orEmpty() else selectedAdminHours.second}
  if(selectedStage?.name!="استراحت" && effectiveStart.isNotBlank() && effectiveEnd.isNotBlank()) Text("ساعت حضور: "+effectiveStart+" تا "+effectiveEnd)
  val dayEvents=personalEvents.filter{it.day.coerceAtMost(pc(year,month,1).getActualMaximum(Calendar.DAY_OF_MONTH))==selected && (!it.completed || year<t.first || (year==t.first && (month<t.second || selected<=t.third))) && (it.kind=="ماهانه" || ((it.kind=="سالانه" || it.kind=="یک‌بار") && it.month==month+1 && (it.kind!="یک‌بار" || it.year==year)))}
  if(dayEvents.isNotEmpty()){Text("مناسبت‌های این روز",fontWeight=FontWeight.Bold);dayEvents.forEach{Text("• "+it.title+" ("+it.kind+")",color=Color(0xFF8A4B9D))}}
@@ -488,8 +506,8 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
  if(ex.isNotBlank() || dayStart.isNotBlank() || dayEnd.isNotBlank() || dayAlarmMode!="پیش‌فرض"){
   Text("ساعت حضور این روز (اختیاری)")
   Row(horizontalArrangement=Arrangement.spacedBy(18.dp),modifier=Modifier.fillMaxWidth()){
-   ClockPicker(dayStart,"ساعت شروع حضور",{dayStart=it},Modifier.weight(1f))
-   ClockPicker(dayEnd,"ساعت پایان حضور",{dayEnd=it},Modifier.weight(1f))
+   ClockPicker(dayStart.takeUnless{it=="NONE"}.orEmpty(),"ساعت شروع حضور",{dayStart=it},Modifier.weight(1f),onClear={dayStart="NONE"})
+   ClockPicker(dayEnd.takeUnless{it=="NONE"}.orEmpty(),"ساعت پایان حضور",{dayEnd=it},Modifier.weight(1f),onClear={dayEnd="NONE"})
   }
   Text("وضعیت آلارم این روز")
   Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
@@ -498,9 +516,9 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
   if(dayAlarmMode=="روشن") ClockPicker(dayAlarmTime,"ساعت آلارم",{dayAlarmTime=it})
  }
 }},confirmButton={TextButton(onClick={val validOverride=dayAlarmMode!="روشن" || validClock(dayAlarmTime)
- val validHours=(dayStart.isBlank() || validClock(dayStart)) && (dayEnd.isBlank() || validClock(dayEnd))
+ val validHours=(dayStart.isBlank() || dayStart=="NONE" || validClock(dayStart)) && (dayEnd.isBlank() || dayEnd=="NONE" || validClock(dayEnd))
  if(!validOverride || !validHours){android.widget.Toast.makeText(context,"ساعت‌ها را با قالب HH:mm وارد کن.",android.widget.Toast.LENGTH_LONG).show();return@TextButton}
- val value=listOf(ex.replace("|"," "),note.replace("|"," "),enDigits(dayStart),enDigits(dayEnd),dayAlarmMode,enDigits(dayAlarmTime)).joinToString("|")
+ val value=listOf(ex.replace("|"," "),note.replace("|"," "),if(dayStart=="NONE")"NONE" else enDigits(dayStart),if(dayEnd=="NONE")"NONE" else enDigits(dayEnd),dayAlarmMode,enDigits(dayAlarmTime)).joinToString("|")
  val builtIn=listOf("مرخصی","ماموریت","مرخصی ساعتی","اضافه‌کاری","سایر")
  if(ex.isNotBlank() && ex !in builtIn && ex !in customExceptionTypes){
   customExceptionTypes=customExceptionTypes+ex
@@ -521,11 +539,6 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="h
  TextButton(onClick={showSettings=false;editingEventIndex=-1;eventTitle="";eventNotify=false;eventReminder1=false;eventReminder3=false;eventReminder0=false;eventReminderTime="";showEvents=true}){Text("رویدادهای شخصی")}
  Divider()
  if(mode=="اداری"){
- Text("ساعت‌های پیش‌فرض حضور")
- Row(horizontalArrangement=Arrangement.spacedBy(18.dp),modifier=Modifier.fillMaxWidth()){
-  ClockPicker(workStart,"ساعت شروع حضور",{workStart=it},Modifier.weight(1f))
-  ClockPicker(workEnd,"ساعت پایان حضور",{workEnd=it},Modifier.weight(1f))
- }
  Text("آلارم روزانه")
  Row(verticalAlignment=Alignment.CenterVertically){
   Checkbox(checked=alarmEnabled,onCheckedChange={enabled->
@@ -546,30 +559,24 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="h
   weekdaysForOff.forEach{day->FilterChip(selected=day in weeklyOffDays,onClick={weeklyOffDays=if(day in weeklyOffDays)weeklyOffDays-day else weeklyOffDays+day},label={Text(day.take(1))})}
  }
  if(mode=="اداری"){
-  Text("روزهای کاری هفته")
+  Text("روزهای کاری و ساعت مستقل هر روز")
   val weekdays=listOf("شنبه","یکشنبه","دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه")
   val chosenDays=adminDays.split(",").filter{it.isNotBlank()}
-  Column(verticalArrangement=Arrangement.spacedBy(6.dp)){
-   listOf(weekdays.take(4),weekdays.drop(4)).forEach{group->
-    Row(horizontalArrangement=Arrangement.spacedBy(6.dp),modifier=Modifier.fillMaxWidth()){
-     group.forEach{day->
-      val isWorkday=chosenDays.contains(day)
-      Card(
-       modifier=Modifier.weight(1f).height(54.dp).clickable{
-        adminDays=if(isWorkday)chosenDays.filter{it!=day}.joinToString(",") else (chosenDays+day).distinct().joinToString(",")
-       },
-       shape=RoundedCornerShape(3.dp),
-       colors=CardDefaults.cardColors(containerColor=if(isWorkday)MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
-      ){
-       Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){
-        Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
-         Text(day,fontWeight=FontWeight.SemiBold,style=MaterialTheme.typography.labelMedium)
-         Text(if(isWorkday)"کاری" else "تعطیل",style=MaterialTheme.typography.labelSmall,color=if(isWorkday)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-       }
-      }
-     }
-     if(group.size<4) repeat(4-group.size){Spacer(Modifier.weight(1f))}
+  Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+   weekdays.forEach{day->
+    val isWorkday=chosenDays.contains(day)
+    val oldConfig=listOf("",workStart,workEnd,"","",adminDayHoursText)
+    val hours=adminHoursFor(day,oldConfig)
+    Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.fillMaxWidth()){
+     Checkbox(checked=isWorkday,onCheckedChange={checked->
+      adminDays=if(checked)(chosenDays+day).distinct().joinToString(",") else chosenDays.filter{it!=day}.joinToString(",")
+     })
+     Text(day,fontWeight=FontWeight.SemiBold,modifier=Modifier.width(72.dp))
+     if(isWorkday){
+      ClockPicker(hours.first,"شروع",{setAdminHours(day,it,hours.second)},Modifier.weight(1f),onClear={setAdminHours(day,"",hours.second)})
+      Spacer(Modifier.width(6.dp))
+      ClockPicker(hours.second,"پایان",{setAdminHours(day,hours.first,it)},Modifier.weight(1f),onClear={setAdminHours(day,hours.first,"")})
+     }else Text("غیرکاری",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
     }
    }
   }
@@ -589,8 +596,8 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="h
     }
     if(expandedStageIndex==i){
      Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){
-      ClockPicker(s.startTime,"شروع",{v->stages=stages.toMutableList().also{it[i]=it[i].copy(startTime=v)}},Modifier.weight(1f))
-      ClockPicker(s.endTime,"پایان",{v->stages=stages.toMutableList().also{it[i]=it[i].copy(endTime=v)}},Modifier.weight(1f))
+      ClockPicker(s.startTime,"شروع",{v->stages=stages.toMutableList().also{it[i]=it[i].copy(startTime=v)}},Modifier.weight(1f),onClear={stages=stages.toMutableList().also{it[i]=it[i].copy(startTime="")}})
+      ClockPicker(s.endTime,"پایان",{v->stages=stages.toMutableList().also{it[i]=it[i].copy(endTime=v)}},Modifier.weight(1f),onClear={stages=stages.toMutableList().also{it[i]=it[i].copy(endTime="")}})
      }
      Row(verticalAlignment=Alignment.CenterVertically){
       Checkbox(checked=s.alarmEnabled,onCheckedChange={v->stages=stages.toMutableList().also{it[i]=it[i].copy(alarmEnabled=v)}})
@@ -629,8 +636,8 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="h
  android.widget.Toast.makeText(context,"ساعت شروع و پایان هر مرحله کاری را وارد کن؛ در صورت فعال بودن آلارم، ساعت آن را هم بنویس.",android.widget.Toast.LENGTH_LONG).show()
  return@TextButton
  }
- if(mode=="اداری" && ((workStart.isNotBlank() && !validClock(workStart)) || (workEnd.isNotBlank() && !validClock(workEnd)))){
- android.widget.Toast.makeText(context,"قالب ساعت شروع یا پایان معتبر نیست.",android.widget.Toast.LENGTH_LONG).show()
+ if(mode=="اداری" && adminDayHoursText.split(";").filter{it.isNotBlank()}.any{row->val p=row.split("~");(p.getOrNull(1).orEmpty().isNotBlank()&&!validClock(p[1]))||(p.getOrNull(2).orEmpty().isNotBlank()&&!validClock(p[2]))}){
+ android.widget.Toast.makeText(context,"قالب ساعت یکی از روزها معتبر نیست.",android.widget.Toast.LENGTH_LONG).show()
  return@TextButton
  }
  if(mode=="اداری" && adminDays.isBlank()){
@@ -644,12 +651,12 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="h
  if(!prefs.contains("mode_initial") && mode.isNotBlank()) editor.putString("mode_initial",mode)
  editor.putString("mode_date_"+String.format(Locale.US,"%04d-%02d-%02d",effectiveY,effectiveM+1,effectiveD),mode)
  editor.putString("mode",mode)
- if(mode=="اداری") editor.putString("admin_config_"+String.format(Locale.US,"%04d-%02d-%02d",effectiveY,effectiveM+1,effectiveD),listOf(adminDays,enDigits(workStart),enDigits(workEnd),if(alarmEnabled && validClock(alarmTime))"1" else "0",enDigits(alarmTime)).joinToString("~"))
+ if(mode=="اداری") editor.putString("admin_config_"+String.format(Locale.US,"%04d-%02d-%02d",effectiveY,effectiveM+1,effectiveD),listOf(adminDays,"","",if(alarmEnabled && validClock(alarmTime))"1" else "0",enDigits(alarmTime),adminDayHoursText).joinToString("~"))
  if(mode=="شیفتی" && stages.isNotEmpty() && ay>=1403 && am in 0..11 && ad in 1..31) editor.putString("cycle_"+String.format(Locale.US,"%04d-%02d-%02d",effectiveY,effectiveM+1,effectiveD),ay.toString()+","+ (am+1)+","+ad+"|"+(stages.drop(anchorStageIndex.coerceIn(0,stages.lastIndex))+stages.take(anchorStageIndex.coerceIn(0,stages.lastIndex))).joinToString(";"){"${it.name.replace(","," ")},${it.days},${enDigits(it.startTime)},${enDigits(it.endTime)},${if(it.alarmEnabled)"1" else "0"},${enDigits(it.alarmTime)},${it.colorHex},${it.subtitle.replace(","," ").replace(";"," ")}"})
  if(ay>=1403 && am in 0..11 && ad in 1..31) editor.putInt("ay",ay).putInt("am",am).putInt("ad",ad)
  editor.putString("stages",stages.joinToString(";") { "${it.name.replace(","," ")},${it.days},${enDigits(it.startTime)},${enDigits(it.endTime)},${if(it.alarmEnabled)"1" else "0"},${enDigits(it.alarmTime)},${it.colorHex},${it.subtitle.replace(","," ").replace(";"," ")}" })
  .putString("alarm_time",enDigits(alarmTime)).putBoolean("alarm_enabled",mode=="اداری" && alarmEnabled && validClock(alarmTime))
- .putString("work_start",enDigits(workStart)).putString("work_end",enDigits(workEnd))
+ .putString("work_start","").putString("work_end","").putString("admin_day_hours",adminDayHoursText)
  .putString("weekly_off_days",weeklyOffDays.joinToString(","))
  .putString("coworkers",coworkerNames).putString("member_plans",memberPlansText).putInt("member_ay",if(memberAnchorValid)parsedMemberAy else 0).putInt("member_am",if(memberAnchorValid)parsedMemberAm else -1).putInt("member_ad",if(memberAnchorValid)parsedMemberAd else 0).putString("admin_days",adminDays).putString("admin_holidays",adminHolidays).apply()
  val wantsAlarm=(mode=="اداری" && alarmEnabled) || (mode=="شیفتی" && stages.any{it.alarmEnabled}) || prefs.all.any{(key,value)->key.startsWith("day_") && (value as? String)?.split("|")?.let{it.getOrNull(4)=="روشن"}==true}
