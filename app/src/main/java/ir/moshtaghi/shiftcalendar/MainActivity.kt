@@ -66,7 +66,7 @@ class MainActivity:ComponentActivity(){
    val prefs=getSharedPreferences("shift_calendar",0)
    val granted=getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
    val wasGranted=prefs.getBoolean("exact_alarm_access",false)
-   if(granted != wasGranted){WorkAlarm.scheduleNext(this);EventNotifications.sync(this,prefs.getString("personal_events","")?:"")}
+   if(granted != wasGranted){runCatching { WorkAlarm.scheduleNext(this) };runCatching { EventNotifications.sync(this,prefs.getString("personal_events","")?:"") }}
    prefs.edit().putBoolean("exact_alarm_access",granted).apply()
   }
  }
@@ -196,7 +196,7 @@ private fun SettingsTile(title:String,subtitle:String,onClick:()->Unit){
  var holidayDay by remember{mutableIntStateOf(t.third)}
  val saved=remember(refresh){prefs.all.filterKeys{it.startsWith("day_")}.mapValues { entry -> entry.value as? String ?: "" }}
   val personalEvents=remember(refresh){(prefs.getString("personal_events","")?: "").split(";").mapNotNull{raw->val p=raw.split("~");if(p.size>=5)runCatching{PersonalEvent(p[0],p[1],p[2].toInt(),p[3].toInt(),p[4].toInt(),p.getOrNull(5)=="1",p.getOrNull(6).orEmpty(),p.getOrNull(7)?:"09:00",p.getOrNull(8)=="1")}.getOrNull()else null}}
- LaunchedEffect(refresh){EventNotifications.sync(context,prefs.getString("personal_events","")?: "")}
+ LaunchedEffect(refresh){runCatching { EventNotifications.sync(context,prefs.getString("personal_events","")?: "") }}
  fun dayKey(y:Int,m:Int,d:Int)="day_"+y+"_"+m+"_"+d
  fun adminConfigAt(y:Int,m:Int,d:Int):List<String>{
   val target=String.format(Locale.US,"%04d-%02d-%02d",y,m+1,d)
@@ -470,7 +470,7 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
  }
  if(dayAlarmMode=="روشن") requestExactAlarmAccess(context)
  if(dayAlarmMode=="روشن" && android.os.Build.VERSION.SDK_INT>=33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED && context is Activity) ActivityCompat.requestPermissions(context,arrayOf(Manifest.permission.POST_NOTIFICATIONS),994)
- prefs.edit().putString(dayKey(year,month,selected),if(ex.isBlank()&&note.isBlank()&&dayStart.isBlank()&&dayEnd.isBlank()&&dayAlarmMode=="پیش‌فرض")"" else value).apply();refresh++;WorkAlarm.scheduleNext(context);selected=0}){Text("ذخیره")}},dismissButton={TextButton(onClick={prefs.edit().remove(dayKey(year,month,selected)).apply();refresh++;WorkAlarm.scheduleNext(context);selected=0}){Text("بازگشت به پیش‌فرض")}})
+ prefs.edit().putString(dayKey(year,month,selected),if(ex.isBlank()&&note.isBlank()&&dayStart.isBlank()&&dayEnd.isBlank()&&dayAlarmMode=="پیش‌فرض")"" else value).apply();refresh++;runCatching { WorkAlarm.scheduleNext(context) };selected=0}){Text("ذخیره")}},dismissButton={TextButton(onClick={prefs.edit().remove(dayKey(year,month,selected)).apply();refresh++;WorkAlarm.scheduleNext(context);selected=0}){Text("بازگشت به پیش‌فرض")}})
 if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="home";mode=prefs.getString("mode",mode)?:mode},title={Row(verticalAlignment=Alignment.CenterVertically){if(settingsPage!="home")TextButton(onClick={settingsPage="home"}){Text("بازگشت")};Text(if(settingsPage=="home")"تنظیمات" else "تنظیمات کاری",fontWeight=FontWeight.Bold)}},text={Column(Modifier.heightIn(max=520.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(9.dp)){
  if(settingsPage=="home"){
   Text("بخش موردنظر را انتخاب کن.",style=MaterialTheme.typography.bodyMedium)
@@ -496,7 +496,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="h
    prefs.edit().putBoolean("alarm_enabled",enabled).putString("alarm_time",alarmTime).apply()
    if(enabled && alarmTime.matches(Regex("\\d{2}:\\d{2}"))){
     if(android.os.Build.VERSION.SDK_INT>=33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED && context is Activity) ActivityCompat.requestPermissions(context,arrayOf(Manifest.permission.POST_NOTIFICATIONS),991)
-    try{WorkAlarm.scheduleNext(context)}catch(_:SecurityException){android.widget.Toast.makeText(context,"مجوز آلارم دقیق را از تنظیمات اندروید فعال کن.",android.widget.Toast.LENGTH_LONG).show()}
+    try{WorkAlarm.scheduleNext(context)}catch(_:Exception){android.widget.Toast.makeText(context,"مجوز آلارم دقیق را از تنظیمات اندروید فعال کن.",android.widget.Toast.LENGTH_LONG).show()}
    }else WorkAlarm.cancel(context)
   })
   Text("فعال باشد")
@@ -535,7 +535,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="h
  if(mode=="اداری"){
 Text("تعطیلات رسمی و سازمانی")
  Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
-  NumberPicker(holidayYear,1403..1433,"سال",{holidayYear=it},Modifier.weight(1f))
+  NumberPicker(holidayYear,1403..1433,"سال",{holidayYear=it;holidayDay=holidayDay.coerceAtMost(pc(it,holidayMonth-1,1).getActualMaximum(Calendar.DAY_OF_MONTH))},Modifier.weight(1f))
   NumberPicker(holidayMonth,1..12,"ماه",{holidayMonth=it;holidayDay=holidayDay.coerceAtMost(pc(holidayYear,it-1,1).getActualMaximum(Calendar.DAY_OF_MONTH))},Modifier.weight(1f))
   NumberPicker(holidayDay,1..pc(holidayYear,holidayMonth-1,1).getActualMaximum(Calendar.DAY_OF_MONTH),"روز",{holidayDay=it},Modifier.weight(1f))
  }
