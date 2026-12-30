@@ -141,6 +141,7 @@ private fun SettingsTile(title:String,subtitle:String,onClick:()->Unit){
  var applyD by remember{mutableIntStateOf(t.third)}
  var selected by remember{mutableIntStateOf(0)}
  var showSettings by remember{mutableStateOf(false)}
+ var showResetConfirm by remember{mutableStateOf(false)}
  var settingsPage by remember{mutableStateOf("home")}
  var showModeChoice by remember{mutableStateOf(!prefs.getBoolean("onboarding_complete",false))}
  var showReports by remember{mutableStateOf(false)}
@@ -325,7 +326,8 @@ private fun SettingsTile(title:String,subtitle:String,onClick:()->Unit){
      val holidayMark=officialHoliday || organizationHoliday || selectedWeeklyOff
      val holiday=holidayMark || weeklyOff
     val exceptionLabel=data.substringBefore("|")
-    val label=if(dayMode=="شیفتی")stageInfoAt(year,month,d)?.name.orEmpty() else if(dayMode=="اداری" && weekdayName in dayAdminDays.split(",").map{it.trim()})"روزکاری" else ""
+    val dateIsAdminHoliday=dayMode=="اداری" && (weekdayName !in dayAdminDays.split(",").map{it.trim()} || officialHoliday || organizationHoliday || adminHolidays.split(",").map{enDigits(it.trim())}.contains(dateKey) || selectedWeeklyOff)
+    val label=if(dayMode=="شیفتی")stageInfoAt(year,month,d)?.name.orEmpty() else if(dayMode=="اداری")if(dateIsAdminHoliday)"تعطیل" else "روزکاری" else ""
     val current=year==t.first&&month==t.second&&d==t.third
     val stageColor=stageInfoAt(year,month,d)?.colorHex?.let{runCatching{Color(android.graphics.Color.parseColor(it))}.getOrNull()}?:Color(0xFFF0F4F7)
     Card(Modifier.padding(3.dp).height(78.dp).fillMaxWidth().clickable{
@@ -535,6 +537,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="h
   Text("بخش موردنظر را انتخاب کن.",style=MaterialTheme.typography.bodyMedium)
   SettingsTile("تنظیمات برنامه کاری",if(mode=="اداری")"ساعت کار، روزهای کاری و تعطیلات" else "چرخه، ساعت و آلارم شیفت‌ها"){settingsPage="work"}
   SettingsTile("رویدادهای شخصی","ثبت و مدیریت مناسبت‌ها و یادآورها"){showSettings=false;settingsPage="home";editingEventIndex=-1;eventTitle="";eventNotify=false;eventReminder1=false;eventReminder3=false;eventReminder0=false;eventReminderTime="";showEvents=true}
+  SettingsTile("پاک‌سازی و شروع مجدد","حذف برنامه کاری و تنظیمات آن"){showResetConfirm=true}
   }else if(settingsPage=="work"){
  Text("نوع برنامه کاری")
 
@@ -576,9 +579,12 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="h
      })
      Text(day,fontWeight=FontWeight.SemiBold,modifier=Modifier.width(72.dp))
      if(isWorkday){
-      ClockPicker(hours.first,"شروع",{setAdminHours(day,it,hours.second)},Modifier.weight(1f),onClear={setAdminHours(day,"",hours.second)})
-      Spacer(Modifier.width(6.dp))
-      ClockPicker(hours.second,"پایان",{setAdminHours(day,hours.first,it)},Modifier.weight(1f),onClear={setAdminHours(day,hours.first,"")})
+      CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr){
+      Row(horizontalArrangement=Arrangement.spacedBy(6.dp),modifier=Modifier.weight(1f)){
+       ClockPicker(hours.first,"شروع",{setAdminHours(day,it,hours.second)},Modifier.weight(1f),onClear={setAdminHours(day,"",hours.second)})
+       ClockPicker(hours.second,"پایان",{setAdminHours(day,hours.first,it)},Modifier.weight(1f),onClear={setAdminHours(day,hours.first,"")})
+      }
+     }
      }else Text("غیرکاری",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
     }
    }
@@ -650,7 +656,13 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="h
  val effectiveY=if(mode=="شیفتی")ay else applyY
  val effectiveM=if(mode=="شیفتی")am else applyM
  val effectiveD=if(mode=="شیفتی")ad else applyD
+ val effectiveDateKey=String.format(Locale.US,"%04d-%02d-%02d",effectiveY,effectiveM+1,effectiveD)
  val editor=prefs.edit()
+ // Remove later schedule versions so the newly selected mode remains active from its start date onward.
+ prefs.all.keys.filter{key->
+  val prefix=when{key.startsWith("mode_date_")->"mode_date_";key.startsWith("cycle_")->"cycle_";key.startsWith("admin_config_")->"admin_config_";else->""}
+  prefix.isNotEmpty() && key.removePrefix(prefix)>=effectiveDateKey
+ }.forEach{editor.remove(it)}
  if(!prefs.contains("mode_initial") && mode.isNotBlank()) editor.putString("mode_initial",mode)
  editor.putString("mode_date_"+String.format(Locale.US,"%04d-%02d-%02d",effectiveY,effectiveM+1,effectiveD),mode)
  editor.putString("mode",mode)
