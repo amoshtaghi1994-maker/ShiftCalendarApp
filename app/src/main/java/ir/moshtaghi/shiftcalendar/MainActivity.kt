@@ -530,7 +530,7 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
  if(ex.isNotBlank() || dayStart.isNotBlank() || dayEnd.isNotBlank() || dayAlarmMode!="پیش‌فرض"){
   Text("ساعت حضور این روز (اختیاری)")
   CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr){
-   Row(horizontalArrangement=Arrangement.spacedBy(5.dp),modifier=Modifier.fillMaxWidth(),verticalAlignment=Alignment.Top){
+   Row(horizontalArrangement=Arrangement.spacedBy(16.dp),modifier=Modifier.fillMaxWidth(),verticalAlignment=Alignment.Top){
     TextButton(onClick={dayStart="NONE";dayEnd="NONE"},contentPadding=PaddingValues(horizontal=3.dp)){Text("×",color=Color.Red,style=MaterialTheme.typography.titleMedium)}
     ClockPicker(dayStart.takeUnless{it=="NONE"}.orEmpty(),"ساعت شروع حضور",{dayStart=it},Modifier.weight(1f))
     ClockPicker(dayEnd.takeUnless{it=="NONE"}.orEmpty(),"ساعت پایان حضور",{dayEnd=it},Modifier.weight(1f))
@@ -635,7 +635,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="h
     }
     if(expandedStageIndex==i){
      CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr){
-     Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){
+     Row(horizontalArrangement=Arrangement.spacedBy(16.dp),modifier=Modifier.fillMaxWidth()){
       TextButton(onClick={stages=stages.toMutableList().also{it[i]=it[i].copy(startTime="",endTime="")}},contentPadding=PaddingValues(horizontal=3.dp)){Text("×",color=Color.Red,style=MaterialTheme.typography.titleMedium)}
       ClockPicker(s.startTime,"ساعت شروع",{v->stages=stages.toMutableList().also{it[i]=it[i].copy(startTime=v)}},Modifier.weight(1f))
       ClockPicker(s.endTime,"ساعت پایان",{v->stages=stages.toMutableList().also{it[i]=it[i].copy(endTime=v)}},Modifier.weight(1f))
