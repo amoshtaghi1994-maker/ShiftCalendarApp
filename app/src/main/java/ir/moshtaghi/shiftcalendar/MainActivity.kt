@@ -81,7 +81,7 @@ class MainActivity:ComponentActivity(){
  var month by remember{mutableIntStateOf(t.second)}
  var yearView by remember{mutableStateOf(false)}
  var mode by remember{mutableStateOf(prefs.getString("mode","")?:"")}
- var stages by remember{mutableStateOf<List<Stage>>(prefs.getString("stages",null)?.split(";")?.mapNotNull { item -> val p=item.split(","); if(p.size>=2 && p[1].toIntOrNull()!=null) Stage(p[0],p[1].toInt().coerceAtLeast(1),p.getOrNull(2).orEmpty(),p.getOrNull(3).orEmpty(),p.getOrNull(4)=="1",p.getOrNull(5).orEmpty(),p.getOrNull(6)?: "#F0F4F7",p.getOrNull(7).orEmpty()) else null } ?: emptyList())}
+ var stages by remember{mutableStateOf<List<Stage>>(prefs.getString("stages",null)?.split(";")?.mapNotNull { item -> val p=item.split(","); if(p.size>=2 && p[1].toIntOrNull()!=null) Stage(p[0],p[1].toInt().coerceAtLeast(1),p.getOrNull(2).orEmpty(),p.getOrNull(3).orEmpty(),p.getOrNull(4)=="1",p.getOrNull(5).orEmpty(),p.getOrNull(6)?: "#F0F4F7",p.getOrNull(7).orEmpty()) else null } ?: listOf(Stage("",1)))}
  var ay by remember{mutableIntStateOf(prefs.getInt("ay",0))}
  var anchorYearInput by remember{mutableStateOf(if(prefs.getInt("ay",0)>=1403)prefs.getInt("ay",0).toString() else "")}
  var anchorMonthInput by remember{mutableStateOf(if(prefs.getInt("am",-1) in 0..11)(prefs.getInt("am",-1)+1).toString() else "")}
@@ -118,6 +118,8 @@ class MainActivity:ComponentActivity(){
  var dayAlarmTime by remember{mutableStateOf("")}
  var newName by remember{mutableStateOf("")}
  var newDays by remember{mutableStateOf("")}
+ var expandedStageIndex by remember{mutableIntStateOf(-1)}
+ var deleteStageIndex by remember{mutableIntStateOf(-1)}
  var alarmEnabled by remember{mutableStateOf(prefs.getBoolean("alarm_enabled",false))}
  var alarmTime by remember{mutableStateOf(prefs.getString("alarm_time","")?:"")}
  var alarmPauseDays by remember{mutableStateOf("")}
@@ -274,6 +276,13 @@ class MainActivity:ComponentActivity(){
  }
 }
 
+if(deleteStageIndex>=0) AlertDialog(
+ onDismissRequest={deleteStageIndex=-1},
+ title={Text("حذف شیفت؟")},
+ text={Text("این شیفت حذف شود؟ تغییرات پس از ذخیره اعمال می‌شود.")},
+ confirmButton={TextButton(onClick={if(stages.size>1)stages=stages.toMutableList().also{it.removeAt(deleteStageIndex)};expandedStageIndex=-1;deleteStageIndex=-1}){Text("تأیید")}},
+ dismissButton={TextButton(onClick={deleteStageIndex=-1}){Text("انصراف")}}
+)
 if(showEvents) AlertDialog(
  onDismissRequest={showEvents=false},
  title={Text("مناسبت‌های شخصی")},
@@ -431,8 +440,13 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
   Text("مراحل چرخه و تعداد روز")
   stages.forEachIndexed{i,s->
    Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
-    Row(verticalAlignment=Alignment.CenterVertically){Text(s.name+" - "+fa(s.days)+" روز",Modifier.weight(1f));TextButton(onClick={if(stages.size>1)stages=stages.toMutableList().also{it.removeAt(i)}}){Text("حذف")}}
-    if(s.name!="استراحت"){
+    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){
+     OutlinedTextField(s.name,{v->stages=stages.toMutableList().also{it[i]=it[i].copy(name=v.replace(","," ").replace(";"," "))}},Modifier.weight(2f),label={Text("نام شیفت")},singleLine=true)
+     OutlinedTextField(fa(s.days),{v->val n=enDigits(v).toIntOrNull();if(n!=null && n>0)stages=stages.toMutableList().also{it[i]=it[i].copy(days=n)}},Modifier.weight(1f),label={Text("روز")},singleLine=true)
+     TextButton(onClick={expandedStageIndex=if(expandedStageIndex==i)-1 else i}){Text("⚙")}
+     TextButton(onClick={if(stages.size>1)deleteStageIndex=i}){Text("−")}
+    }
+    if(expandedStageIndex==i && s.name!="استراحت"){
      Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){
       OutlinedTextField(s.startTime,{v->stages=stages.toMutableList().also{it[i]=it[i].copy(startTime=v)}},Modifier.weight(1f),label={Text("شروع (HH:mm)")},singleLine=true)
       OutlinedTextField(s.endTime,{v->stages=stages.toMutableList().also{it[i]=it[i].copy(endTime=v)}},Modifier.weight(1f),label={Text("پایان (HH:mm)")},singleLine=true)
@@ -453,11 +467,8 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
     Divider()
    }
   }
-  OutlinedTextField(newName,{newName=it},label={Text("نام مرحله جدید")},singleLine=true)
-  OutlinedTextField(newDays,{newDays=it.filter{c->c.isDigit()}},label={Text("تعداد روز")},singleLine=true)
-  TextButton(onClick={val n=enDigits(newDays).toIntOrNull();val stageName=newName.trim().replace(","," ").replace(";"," ");if(stageName.isNotBlank()&&n!=null&&n>0){stages=stages+Stage(stageName,n);newName="";newDays=""}}){Text("افزودن مرحله")}
-  TextButton(onClick={newName="استراحت"}){Text("افزودن مرحله استراحت")}
-  Text("تاریخ شروع چرخه")
+  TextButton(onClick={stages=stages+Stage("",1);expandedStageIndex=stages.lastIndex}){Text("+ افزودن شیفت")}
+  Text("تاریخ شروع برنامه")
   Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){OutlinedTextField(anchorYearInput,{anchorYearInput=it.filter{c->c.isDigit()};ay=enDigits(anchorYearInput).toIntOrNull()?:0},Modifier.weight(1f),label={Text("سال")});OutlinedTextField(anchorMonthInput,{anchorMonthInput=it.filter{c->c.isDigit()};am=(enDigits(anchorMonthInput).toIntOrNull()?.minus(1)?:-1).coerceIn(-1,11)},Modifier.weight(1f),label={Text("ماه")});OutlinedTextField(anchorDayInput,{anchorDayInput=it.filter{c->c.isDigit()};ad=enDigits(anchorDayInput).toIntOrNull()?:0},Modifier.weight(1f),label={Text("روز")})}
  }
   Text("اعمال تغییرات از این تاریخ به بعد (گذشته تغییر نمی‌کند)")
@@ -467,7 +478,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
  android.widget.Toast.makeText(context,"مراحل شیفت و تاریخ شروع را کامل وارد کن.",android.widget.Toast.LENGTH_LONG).show()
  return@TextButton
  }
- if(mode=="شیفتی" && stages.any{it.name!="استراحت" && (!validClock(it.startTime) || !validClock(it.endTime) || (it.alarmEnabled && !validClock(it.alarmTime)))}){
+ if(mode=="شیفتی" && stages.any{it.name.isNotBlank() && it.name!="استراحت" && (!validClock(it.startTime) || !validClock(it.endTime) || (it.alarmEnabled && !validClock(it.alarmTime)))}){
  android.widget.Toast.makeText(context,"ساعت شروع و پایان هر مرحله کاری را وارد کن؛ در صورت فعال بودن آلارم، ساعت آن را هم بنویس.",android.widget.Toast.LENGTH_LONG).show()
  return@TextButton
  }
