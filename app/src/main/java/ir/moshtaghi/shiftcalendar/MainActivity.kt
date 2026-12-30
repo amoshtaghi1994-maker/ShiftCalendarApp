@@ -227,7 +227,8 @@ private fun SettingsTile(title:String,subtitle:String,onClick:()->Unit){
   return "" to ""
  }
  fun setAdminHours(day:String,start:String,end:String){
-  val rows=adminDayHoursText.split(";").filter{it.isNotBlank() && it.substringBefore("~")!=day}.toMutableList()
+  val rows=if(adminDayHoursText.isBlank() && (workStart.isNotBlank() || workEnd.isNotBlank())) adminDays.split(",").filter{it.isNotBlank()}.map{"$it~${enDigits(workStart)}~${enDigits(workEnd)}"}.toMutableList() else adminDayHoursText.split(";").filter{it.isNotBlank()}.toMutableList()
+  rows.removeAll{it.substringBefore("~")==day}
   if(start.isNotBlank() || end.isNotBlank()) rows.add("$day~${enDigits(start)}~${enDigits(end)}")
   adminDayHoursText=rows.joinToString(";")
  }
@@ -492,6 +493,7 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
  if(holidayReasons.isNotEmpty()) Text("تعطیلی: "+holidayReasons.joinToString("، "),color=Color.Red,fontWeight=FontWeight.SemiBold)
  val defaultStatus=when(selectedMode){"شیفتی"->selectedStage?.name?:"تنظیم‌نشده";"اداری"->if(selectedAdminDays.none{it.isNotBlank()})"تنظیم‌نشده" else if(selectedHoliday)"تعطیل" else "روزکاری";else->"تنظیم‌نشده"}
  Text("وضعیت پیش‌فرض: "+defaultStatus)
+ selectedStage?.subtitle?.takeIf{it.isNotBlank()}?.let{Text("توضیحات: "+it)}
  val selectedAdminHours=adminHoursFor(selectedWeekday,selectedAdminConfig)
  val effectiveStart=if(dayStart=="NONE")"" else dayStart.ifBlank{if(selectedMode=="شیفتی")selectedStage?.startTime.orEmpty() else selectedAdminHours.first}
  val effectiveEnd=if(dayEnd=="NONE")"" else dayEnd.ifBlank{if(selectedMode=="شیفتی")selectedStage?.endTime.orEmpty() else selectedAdminHours.second}
