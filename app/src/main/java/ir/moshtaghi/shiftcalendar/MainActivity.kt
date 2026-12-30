@@ -554,7 +554,7 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
  if(dayAlarmMode=="روشن") requestExactAlarmAccess(context)
  if(dayAlarmMode=="روشن" && android.os.Build.VERSION.SDK_INT>=33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED && context is Activity) ActivityCompat.requestPermissions(context,arrayOf(Manifest.permission.POST_NOTIFICATIONS),994)
  prefs.edit().putString(dayKey(year,month,selected),if(ex.isBlank()&&note.isBlank()&&dayStart.isBlank()&&dayEnd.isBlank()&&dayAlarmMode=="پیش‌فرض")"" else value).apply();refresh++;runCatching { WorkAlarm.scheduleNext(context) };selected=0}){Text("ذخیره")}},dismissButton={TextButton(onClick={prefs.edit().remove(dayKey(year,month,selected)).apply();refresh++;runCatching { WorkAlarm.scheduleNext(context) };selected=0}){Text("بازگشت به پیش‌فرض")}})
-if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="home";mode=prefs.getString("mode",mode)?:mode},title={Row(verticalAlignment=Alignment.CenterVertically){if(settingsPage!="home")TextButton(onClick={settingsPage="home"}){Text("بازگشت")};Text(if(settingsPage=="home")"تنظیمات" else "تنظیمات کاری",fontWeight=FontWeight.Bold)}},text={Column(Modifier.heightIn(max=520.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(9.dp)){
+if(showSettings) Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background){ Column(Modifier.fillMaxSize().padding(16.dp)){ Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){ Row(verticalAlignment=Alignment.CenterVertically){ if(settingsPage!="home") TextButton(onClick={settingsPage="home"}){Text("بازگشت")}; Text(if(settingsPage=="home")"تنظیمات" else "تنظیمات کاری",fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleLarge) }; TextButton(onClick={showSettings=false;settingsPage="home";mode=prefs.getString("mode",mode)?:mode}){Text("بستن")} }; Divider(); Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical=12.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
  if(settingsPage=="home"){
   Text("بخش موردنظر را انتخاب کن.",style=MaterialTheme.typography.bodyMedium)
   SettingsTile("تنظیمات برنامه کاری",if(mode=="اداری")"ساعت کار، روزهای کاری و تعطیلات" else "چرخه، ساعت و آلارم شیفت‌ها"){settingsPage="work"}
@@ -675,7 +675,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="h
    Text("اعمال تغییرات از این تاریخ به بعد (گذشته تغییر نمی‌کند)")
    CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr){Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){NumberPicker(applyY,1403..1433,"سال",{applyY=it;applyD=applyD.coerceAtMost(pc(it,applyM,1).getActualMaximum(Calendar.DAY_OF_MONTH))},Modifier.weight(1f));NumberPicker(applyM+1,1..12,"ماه",{applyM=it-1;applyD=applyD.coerceAtMost(pc(applyY,it-1,1).getActualMaximum(Calendar.DAY_OF_MONTH))},Modifier.weight(1f));NumberPicker(applyD.coerceIn(1,pc(applyY,applyM,1).getActualMaximum(Calendar.DAY_OF_MONTH)),1..pc(applyY,applyM,1).getActualMaximum(Calendar.DAY_OF_MONTH),"روز",{applyD=it},Modifier.weight(1f))}}
   }
-}}},confirmButton={if(settingsPage=="work")TextButton(onClick={
+}}; Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End,verticalAlignment=Alignment.CenterVertically){ if(settingsPage=="work") TextButton(onClick={
  if(mode=="شیفتی" && (stages.isEmpty() || ay !in 1403..1433 || am !in 0..11 || ad !in 1..31)){
  android.widget.Toast.makeText(context,"مراحل شیفت و تاریخ شروع را کامل وارد کن.",android.widget.Toast.LENGTH_LONG).show()
  return@TextButton
@@ -722,7 +722,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="h
  showModeChoice=false
  showSettings=false
  settingsPage="home"
-}){Text("ذخیره")} else TextButton(onClick={showSettings=false;settingsPage="home";mode=prefs.getString("mode",mode)?:mode}){Text("بستن")}})
+}){Text("ذخیره")} } } }
 }
 }
 }
