@@ -15,6 +15,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.verticalScroll
@@ -24,6 +25,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -77,31 +79,29 @@ class MainActivity:ComponentActivity(){
 private fun NumberPicker(value:Int, range:IntRange, label:String, onSelected:(Int)->Unit, modifier:Modifier=Modifier){
  var expanded by remember{mutableStateOf(false)}
  Box(modifier){
-  OutlinedButton(onClick={expanded=true},modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(3.dp)){
+  OutlinedButton(onClick={expanded=true},modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(3.dp),contentPadding=PaddingValues(horizontal=3.dp,vertical=5.dp)){
    Column(horizontalAlignment=Alignment.CenterHorizontally){
-    Text(label,style=MaterialTheme.typography.labelSmall)
-    Text(fa(value),fontWeight=FontWeight.Bold)
+    Text(label,style=MaterialTheme.typography.labelSmall,maxLines=1,softWrap=false)
+    Text(fa(value),fontWeight=FontWeight.Bold,maxLines=1)
    }
   }
+  DropdownMenu(expanded=expanded,onDismissRequest={expanded=false},modifier=Modifier.heightIn(max=320.dp)){
+   range.forEach{n->DropdownMenuItem(text={Text(fa(n))},onClick={expanded=false;onSelected(n)})}
+  }
  }
- if(expanded) AlertDialog(
-  onDismissRequest={expanded=false},
-  title={Text(label)},
-  text={Column(Modifier.heightIn(max=360.dp).verticalScroll(rememberScrollState())){
-   range.forEach{n->TextButton(onClick={expanded=false;onSelected(n)},modifier=Modifier.fillMaxWidth()){Text(fa(n))}}
-  }},
-  confirmButton={TextButton(onClick={expanded=false}){Text("بستن")}}
- ) 
 }
 @Composable
 private fun ClockPicker(value:String,label:String,onChanged:(String)->Unit,modifier:Modifier=Modifier){
  val parts=value.split(":")
  val hour=parts.getOrNull(0)?.toIntOrNull()?.coerceIn(0,23)?:0
  val minute=parts.getOrNull(1)?.toIntOrNull()?.coerceIn(0,59)?:0
- CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr){
-  Row(modifier,horizontalArrangement=Arrangement.spacedBy(6.dp)){
-   NumberPicker(hour,0..23,"ساعت", {onChanged(String.format(Locale.US,"%02d:%02d",it,minute))},Modifier.weight(1f))
-   NumberPicker(minute,0..59,"دقیقه", {onChanged(String.format(Locale.US,"%02d:%02d",hour,it))},Modifier.weight(1f))
+ Column(modifier,verticalArrangement=Arrangement.spacedBy(4.dp)){
+  Text(label,fontWeight=FontWeight.SemiBold,style=MaterialTheme.typography.bodySmall)
+  CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr){
+   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+    NumberPicker(hour,0..23,"ساعت",{onChanged(String.format(Locale.US,"%02d:%02d",it,minute))},Modifier.weight(1f))
+    NumberPicker(minute,0..59,"دقیقه",{onChanged(String.format(Locale.US,"%02d:%02d",hour,it))},Modifier.weight(1f))
+   }
   }
  }
 }
@@ -288,7 +288,9 @@ private fun SettingsTile(title:String,subtitle:String,onClick:()->Unit){
   }
   if(!yearView){
 
-  Row(Modifier.fillMaxWidth()){week.forEach{Text(it,Modifier.weight(1f),fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)}}
+  Row(Modifier.fillMaxWidth()){
+   week.forEach{dayName->Box(Modifier.weight(1f),contentAlignment=Alignment.Center){Text(dayName,fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)}}
+  }
   LazyVerticalGrid(columns=GridCells.Fixed(7),modifier=Modifier.weight(1f)){
    items(days){d->if(d==0)Spacer(Modifier.height(78.dp))else{
     val k=dayKey(year,month,d);val data=saved[k].orEmpty()
@@ -301,7 +303,8 @@ private fun SettingsTile(title:String,subtitle:String,onClick:()->Unit){
     val officialHoliday=isIranOfficialHoliday(year,month,d)
     val weeklyOff=dayMode=="اداری" && !dayAdminDays.split(",").map{it.trim()}.contains(weekdayName)
      val organizationHoliday=data.substringBefore("|")=="تعطیلی سازمانی"
-     val holidayMark=officialHoliday || organizationHoliday
+     val calendarFriday=weekday==Calendar.FRIDAY
+     val holidayMark=officialHoliday || organizationHoliday || calendarFriday
      val holiday=holidayMark || weeklyOff
     val label=if(data.substringBefore("|").isNotBlank())data.substringBefore("|") else if(holiday)"تعطیل" else if(dayMode=="شیفتی")stageInfoAt(year,month,d)?.name.orEmpty() else if(dayMode=="اداری" && dayAdminDays.isNotBlank())"روزکاری" else ""
     val current=year==t.first&&month==t.second&&d==t.third
@@ -311,13 +314,17 @@ private fun SettingsTile(title:String,subtitle:String,onClick:()->Unit){
      val parts=data.split("|")
      ex=parts.getOrNull(0).orEmpty()
      note=parts.getOrNull(1).orEmpty()
-     dayStart=parts.getOrNull(2).orEmpty()
-     dayEnd=parts.getOrNull(3).orEmpty()
+     val defaultStage=if(dayMode=="شیفتی")stageInfoAt(year,month,d) else null
+     val defaultAdmin=if(dayMode=="اداری")adminConfigAt(year,month,d) else emptyList()
+     dayStart=parts.getOrNull(2).orEmpty().ifBlank{defaultStage?.startTime.orEmpty().ifBlank{defaultAdmin.getOrNull(1).orEmpty()}}
+     dayEnd=parts.getOrNull(3).orEmpty().ifBlank{defaultStage?.endTime.orEmpty().ifBlank{defaultAdmin.getOrNull(2).orEmpty()}}
      dayAlarmMode=parts.getOrNull(4)?.takeIf{it in listOf("پیش‌فرض","روشن","خاموش")} ?: "پیش‌فرض"
      dayAlarmTime=parts.getOrNull(5).orEmpty()
-    },shape=RoundedCornerShape(3.dp),colors=CardDefaults.cardColors(containerColor=if(current)Color(0xFFDCEAF4)else if(dayMode=="شیفتی")stageColor else if(holidayMark)Color(0xFFFFEEEE)else Color(0xFFF0F4F7)),border=if(data.isNotBlank())BorderStroke(1.dp,Color.Red)else null){
+    },shape=RoundedCornerShape(3.dp),colors=CardDefaults.cardColors(containerColor=if(dayMode=="شیفتی")stageColor else if(holidayMark)Color(0xFFFFEEEE)else Color(0xFFF0F4F7)),border=if(data.isNotBlank())BorderStroke(1.dp,Color.Red)else null){
      Column(Modifier.fillMaxSize().padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
-      Text(fa(d),fontWeight=if(current)FontWeight.ExtraBold else FontWeight.Medium,color=if(holidayMark)Color.Red else Color.Black)
+      Box(Modifier.size(30.dp).then(if(current)Modifier.border(1.5.dp,MaterialTheme.colorScheme.primary,CircleShape)else Modifier),contentAlignment=Alignment.Center){
+       Text(fa(d),fontWeight=if(current)FontWeight.ExtraBold else FontWeight.Medium,color=if(holidayMark)Color.Red else Color.Black)
+      }
       if(label.isNotBlank()) Text(label,style=if(data.substringBefore("|").isNotBlank())MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelSmall,fontWeight=if(data.substringBefore("|").isNotBlank())FontWeight.Bold else FontWeight.Normal,maxLines=2)
       if(dayMode=="شیفتی") stageInfoAt(year,month,d)?.subtitle?.takeIf{it.isNotBlank()}?.let{Text(it,style=MaterialTheme.typography.labelSmall,maxLines=1,color=Color.DarkGray)}
        if(personalEvents.any{it.day.coerceAtMost(count)==d && (!it.completed || year<t.first || (year==t.first && (month<t.second || (month==t.second && d<=t.third)))) && (it.kind=="ماهانه" || ((it.kind=="سالانه" || it.kind=="یک‌بار") && it.month==month+1 && (it.kind!="یک‌بار" || it.year==year)))}) Text("●",color=Color(0xFF1976D2),style=MaterialTheme.typography.labelSmall)
@@ -476,9 +483,9 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
  OutlinedTextField(note,{note=it},label={Text("یادداشت")},minLines=2)
  if(ex.isNotBlank() || dayStart.isNotBlank() || dayEnd.isNotBlank() || dayAlarmMode!="پیش‌فرض"){
   Text("ساعت حضور این روز (اختیاری)")
-  Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){
-   ClockPicker(dayStart,"شروع کار",{dayStart=it},Modifier.weight(1f))
-   ClockPicker(dayEnd,"پایان کار",{dayEnd=it},Modifier.weight(1f))
+  Row(horizontalArrangement=Arrangement.spacedBy(18.dp),modifier=Modifier.fillMaxWidth()){
+   ClockPicker(dayStart,"ساعت شروع حضور",{dayStart=it},Modifier.weight(1f))
+   ClockPicker(dayEnd,"ساعت پایان حضور",{dayEnd=it},Modifier.weight(1f))
   }
   Text("وضعیت آلارم این روز")
   Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
@@ -511,9 +518,9 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="h
  Divider()
  if(mode=="اداری"){
  Text("ساعت‌های پیش‌فرض حضور")
- Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
-  ClockPicker(workStart,"شروع کار",{workStart=it},Modifier.weight(1f))
-  ClockPicker(workEnd,"پایان کار",{workEnd=it},Modifier.weight(1f))
+ Row(horizontalArrangement=Arrangement.spacedBy(18.dp),modifier=Modifier.fillMaxWidth()){
+  ClockPicker(workStart,"ساعت شروع حضور",{workStart=it},Modifier.weight(1f))
+  ClockPicker(workEnd,"ساعت پایان حضور",{workEnd=it},Modifier.weight(1f))
  }
  Text("آلارم روزانه")
  Row(verticalAlignment=Alignment.CenterVertically){
