@@ -342,7 +342,7 @@ private fun SettingsTile(title:String,subtitle:String,onClick:()->Unit){
      dayAlarmTime=parts.getOrNull(5).orEmpty()
     },shape=RoundedCornerShape(3.dp),colors=CardDefaults.cardColors(containerColor=if(dayMode=="شیفتی")stageColor else if(holidayMark)Color(0xFFFFEEEE)else Color(0xFFF0F4F7)),border=if(data.isNotBlank())BorderStroke(1.dp,Color.Red)else null){
      Box(Modifier.fillMaxSize().padding(4.dp)){
-      if(personalEvents.any{it.day.coerceAtMost(count)==d && (!it.completed || year<t.first || (year==t.first && (month<t.second || (month==t.second && d<=t.third)))) && (it.kind=="ماهانه" || ((it.kind=="سالانه" || it.kind=="یک‌بار") && it.month==month+1 && (it.kind!="یک‌بار" || it.year==year)))}) Text("●",Modifier.align(Alignment.TopStart),color=Color(0xFF1976D2),style=MaterialTheme.typography.titleSmall)
+      if(personalEvents.any{it.day.coerceAtMost(count)==d && (!it.completed || year<t.first || (year==t.first && (month<t.second || (month==t.second && d<=t.third)))) && (it.kind=="ماهانه" || ((it.kind=="سالانه" || it.kind=="یک‌بار") && it.month==month+1 && (it.kind!="یک‌بار" || it.year==year)))}) Text("●",Modifier.align(Alignment.TopEnd),color=Color(0xFF1976D2),style=MaterialTheme.typography.titleSmall)
       Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
        Box(Modifier.size(30.dp).then(if(current)Modifier.border(1.5.dp,MaterialTheme.colorScheme.primary,CircleShape)else Modifier),contentAlignment=Alignment.Center){
         Text(fa(d),fontWeight=if(current)FontWeight.ExtraBold else FontWeight.Medium,color=if(holidayMark)Color.Red else Color.Black)
