@@ -101,6 +101,16 @@ private fun ClockPicker(value:String,label:String,onChanged:(String)->Unit,modif
  }
 }
 
+@Composable
+private fun SettingsTile(title:String,subtitle:String,onClick:()->Unit){
+ Card(Modifier.fillMaxWidth().height(76.dp).clickable(onClick=onClick),shape=RoundedCornerShape(14.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceVariant)){
+  Column(Modifier.fillMaxSize().padding(horizontal=16.dp, vertical=10.dp),verticalArrangement=Arrangement.Center){
+   Text(title,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium)
+   Text(subtitle,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+  }
+ }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun CalendarApp(){
  val context=LocalContext.current
@@ -464,15 +474,6 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
 if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="home"},title={Row(verticalAlignment=Alignment.CenterVertically){if(settingsPage!="home")TextButton(onClick={settingsPage="home"}){Text("بازگشت")};Text(if(settingsPage=="home")"تنظیمات" else "تنظیمات کاری",fontWeight=FontWeight.Bold)}},text={Column(Modifier.heightIn(max=520.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(9.dp)){
  if(settingsPage=="home"){
   Text("بخش موردنظر را انتخاب کن.",style=MaterialTheme.typography.bodyMedium)
-  @androidx.compose.runtime.Composable
-  fun SettingsTile(title:String,subtitle:String,onClick:()->Unit){
-   Card(Modifier.fillMaxWidth().height(76.dp).clickable(onClick=onClick),shape=RoundedCornerShape(14.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceVariant)){
-    Column(Modifier.fillMaxSize().padding(horizontal=16.dp, vertical=10.dp),verticalArrangement=Arrangement.Center){
-     Text(title,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium)
-     Text(subtitle,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-   }
-  }
   SettingsTile("تنظیمات برنامه کاری",if(mode=="اداری")"ساعت کار، روزهای کاری و تعطیلات" else "چرخه، ساعت و آلارم شیفت‌ها"){settingsPage="work"}
   SettingsTile("رویدادهای شخصی","ثبت و مدیریت مناسبت‌ها و یادآورها"){showSettings=false;settingsPage="home";editingEventIndex=-1;eventTitle="";eventNotify=false;eventReminder1=false;eventReminder3=false;eventReminder0=false;eventReminderTime="";showEvents=true}
   SettingsTile("نمای سالانه تقویم","مشاهده همه ماه‌های سال"){showSettings=false;settingsPage="home";yearView=true}
