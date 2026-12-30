@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -100,7 +101,7 @@ private fun ClockPicker(value:String,label:String,onChanged:(String)->Unit,modif
  val hour=parts.getOrNull(0)?.toIntOrNull()?.coerceIn(0,23)
  val minute=parts.getOrNull(1)?.toIntOrNull()?.coerceIn(0,59)
  Column(modifier.height(92.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
-  Text(label,fontWeight=FontWeight.SemiBold,style=MaterialTheme.typography.labelSmall,maxLines=1,softWrap=false,fontSize=11.sp)
+  Text(label,fontWeight=FontWeight.SemiBold,style=MaterialTheme.typography.labelSmall,maxLines=1,softWrap=false,fontSize=11.sp,modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.Center)
   CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr){
    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
     NumberPicker(hour,0..23,"ساعت",{onChanged(String.format(Locale.US,"%02d:%02d",it,minute?:0))},Modifier.weight(1f))
@@ -530,7 +531,7 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
  if(ex.isNotBlank() || dayStart.isNotBlank() || dayEnd.isNotBlank() || dayAlarmMode!="پیش‌فرض"){
   Text("ساعت حضور این روز (اختیاری)")
   CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr){
-   Row(horizontalArrangement=Arrangement.spacedBy(16.dp),modifier=Modifier.fillMaxWidth(),verticalAlignment=Alignment.Top){
+   Row(horizontalArrangement=Arrangement.spacedBy(16.dp),modifier=Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
     TextButton(onClick={dayStart="NONE";dayEnd="NONE"},contentPadding=PaddingValues(horizontal=3.dp)){Text("×",color=Color.Red,style=MaterialTheme.typography.titleMedium)}
     ClockPicker(dayStart.takeUnless{it=="NONE"}.orEmpty(),"ساعت شروع حضور",{dayStart=it},Modifier.weight(1f))
     ClockPicker(dayEnd.takeUnless{it=="NONE"}.orEmpty(),"ساعت پایان حضور",{dayEnd=it},Modifier.weight(1f))
@@ -607,7 +608,7 @@ if(showSettings) Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.
       }
       if(isWorkday){
        CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr){
-        Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth(),verticalAlignment=Alignment.Top){
+        Row(horizontalArrangement=Arrangement.spacedBy(16.dp),modifier=Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
          ClockPicker(hours.first,"ساعت شروع",{setAdminHours(day,it,hours.second)},Modifier.weight(1f))
          ClockPicker(hours.second,"ساعت پایان",{setAdminHours(day,hours.first,it)},Modifier.weight(1f))
         }
@@ -625,17 +626,17 @@ if(showSettings) Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.
   Text("مراحل چرخه و تعداد روز")
   stages.forEachIndexed{i,s->
    Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
-    CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr){
-    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)){
+    CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Rtl){
+    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()){
      OutlinedTextField(s.name,{v->stages=stages.toMutableList().also{it[i]=it[i].copy(name=v.replace(","," ").replace(";"," "))}},Modifier.weight(2f).height(68.dp),label={Text("نام شیفت",maxLines=1,softWrap=false)},singleLine=true)
      NumberPicker(s.days.coerceIn(1,365),1..365,"روز",{n->stages=stages.toMutableList().also{it[i]=it[i].copy(days=n)}},Modifier.weight(1f).height(68.dp))
      IconButton(onClick={expandedStageIndex=if(expandedStageIndex==i)-1 else i},modifier=Modifier.size(44.dp)){Icon(Icons.Outlined.Settings,contentDescription="تنظیمات شیفت",modifier=Modifier.size(22.dp))}
-     TextButton(onClick={if(stages.size>1)deleteStageIndex=i}){Text("−")}
+     TextButton(onClick={if(stages.size>1)deleteStageIndex=i},modifier=Modifier.size(44.dp)){Text("×",color=Color.Red,style=MaterialTheme.typography.titleMedium)}
     }
     }
     if(expandedStageIndex==i){
      CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr){
-     Row(horizontalArrangement=Arrangement.spacedBy(16.dp),modifier=Modifier.fillMaxWidth()){
+     Row(horizontalArrangement=Arrangement.spacedBy(16.dp),modifier=Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
       TextButton(onClick={stages=stages.toMutableList().also{it[i]=it[i].copy(startTime="",endTime="")}},contentPadding=PaddingValues(horizontal=3.dp)){Text("×",color=Color.Red,style=MaterialTheme.typography.titleMedium)}
       ClockPicker(s.startTime,"ساعت شروع",{v->stages=stages.toMutableList().also{it[i]=it[i].copy(startTime=v)}},Modifier.weight(1f))
       ClockPicker(s.endTime,"ساعت پایان",{v->stages=stages.toMutableList().also{it[i]=it[i].copy(endTime=v)}},Modifier.weight(1f))
@@ -665,7 +666,7 @@ if(showSettings) Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.
   }
   TextButton(onClick={stages=stages+Stage("",1);expandedStageIndex=stages.lastIndex}){Text("+ افزودن شیفت")}
   Text("تاریخ شروع برنامه")
-  CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr){Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){NumberPicker(anchorYearInput.toIntOrNull()?.coerceIn(1403,1433)?:t.first,1403..1433,"سال",{anchorYearInput=it.toString();ay=it},Modifier.weight(1f));NumberPicker(anchorMonthInput.toIntOrNull()?.coerceIn(1,12)?:1,1..12,"ماه",{anchorMonthInput=it.toString();am=it-1},Modifier.weight(1f));NumberPicker(anchorDayInput.toIntOrNull()?.coerceIn(1,31)?:1,1..31,"روز",{anchorDayInput=it.toString();ad=it},Modifier.weight(1f))}}
+  CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr){Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){NumberPicker(anchorYearInput.toIntOrNull()?.coerceIn(1403,1433)?:t.first,1403..1433,"سال",{anchorYearInput=it.toString();ay=it},Modifier.weight(1f));NumberPicker(anchorMonthInput.toIntOrNull()?.coerceIn(1,12)?:1,1..12,"ماه",{anchorMonthInput=it.toString();am=it-1},Modifier.weight(1f));NumberPicker(anchorDayInput.toIntOrNull()?.coerceIn(1,31)?:1,1..31,"روز",{anchorDayInput=it.toString();ad=it},Modifier.weight(1f))}}
   Text("شیفت فعال در تاریخ شروع")
   Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
    stages.forEachIndexed{i,stage->FilterChip(selected=anchorStageIndex==i,onClick={anchorStageIndex=i},label={Text(stage.name.ifBlank{"شیفت "+fa(i+1)})})}
@@ -673,7 +674,7 @@ if(showSettings) Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.
  }
   if(mode=="اداری"){
    Text("اعمال تغییرات از این تاریخ به بعد (گذشته تغییر نمی‌کند)")
-   CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr){Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){NumberPicker(applyY,1403..1433,"سال",{applyY=it;applyD=applyD.coerceAtMost(pc(it,applyM,1).getActualMaximum(Calendar.DAY_OF_MONTH))},Modifier.weight(1f));NumberPicker(applyM+1,1..12,"ماه",{applyM=it-1;applyD=applyD.coerceAtMost(pc(applyY,it-1,1).getActualMaximum(Calendar.DAY_OF_MONTH))},Modifier.weight(1f));NumberPicker(applyD.coerceIn(1,pc(applyY,applyM,1).getActualMaximum(Calendar.DAY_OF_MONTH)),1..pc(applyY,applyM,1).getActualMaximum(Calendar.DAY_OF_MONTH),"روز",{applyD=it},Modifier.weight(1f))}}
+   CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr){Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){NumberPicker(applyY,1403..1433,"سال",{applyY=it;applyD=applyD.coerceAtMost(pc(it,applyM,1).getActualMaximum(Calendar.DAY_OF_MONTH))},Modifier.weight(1f));NumberPicker(applyM+1,1..12,"ماه",{applyM=it-1;applyD=applyD.coerceAtMost(pc(applyY,it-1,1).getActualMaximum(Calendar.DAY_OF_MONTH))},Modifier.weight(1f));NumberPicker(applyD.coerceIn(1,pc(applyY,applyM,1).getActualMaximum(Calendar.DAY_OF_MONTH)),1..pc(applyY,applyM,1).getActualMaximum(Calendar.DAY_OF_MONTH),"روز",{applyD=it},Modifier.weight(1f))}}
   }
 }}; Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End,verticalAlignment=Alignment.CenterVertically){ if(settingsPage=="work") TextButton(onClick={
  if(mode=="شیفتی" && (stages.isEmpty() || ay !in 1403..1433 || am !in 0..11 || ad !in 1..31)){
