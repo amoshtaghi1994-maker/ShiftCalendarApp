@@ -471,7 +471,7 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
  if(dayAlarmMode=="روشن") requestExactAlarmAccess(context)
  if(dayAlarmMode=="روشن" && android.os.Build.VERSION.SDK_INT>=33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED && context is Activity) ActivityCompat.requestPermissions(context,arrayOf(Manifest.permission.POST_NOTIFICATIONS),994)
  prefs.edit().putString(dayKey(year,month,selected),if(ex.isBlank()&&note.isBlank()&&dayStart.isBlank()&&dayEnd.isBlank()&&dayAlarmMode=="پیش‌فرض")"" else value).apply();refresh++;WorkAlarm.scheduleNext(context);selected=0}){Text("ذخیره")}},dismissButton={TextButton(onClick={prefs.edit().remove(dayKey(year,month,selected)).apply();refresh++;WorkAlarm.scheduleNext(context);selected=0}){Text("بازگشت به پیش‌فرض")}})
-if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="home"},title={Row(verticalAlignment=Alignment.CenterVertically){if(settingsPage!="home")TextButton(onClick={settingsPage="home"}){Text("بازگشت")};Text(if(settingsPage=="home")"تنظیمات" else "تنظیمات کاری",fontWeight=FontWeight.Bold)}},text={Column(Modifier.heightIn(max=520.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(9.dp)){
+if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="home";mode=prefs.getString("mode",mode)?:mode},title={Row(verticalAlignment=Alignment.CenterVertically){if(settingsPage!="home")TextButton(onClick={settingsPage="home"}){Text("بازگشت")};Text(if(settingsPage=="home")"تنظیمات" else "تنظیمات کاری",fontWeight=FontWeight.Bold)}},text={Column(Modifier.heightIn(max=520.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(9.dp)){
  if(settingsPage=="home"){
   Text("بخش موردنظر را انتخاب کن.",style=MaterialTheme.typography.bodyMedium)
   SettingsTile("تنظیمات برنامه کاری",if(mode=="اداری")"ساعت کار، روزهای کاری و تعطیلات" else "چرخه، ساعت و آلارم شیفت‌ها"){settingsPage="work"}
@@ -632,7 +632,7 @@ Text("تعطیلات رسمی و سازمانی")
  showModeChoice=false
  showSettings=false
  settingsPage="home"
-}){Text("ذخیره")} else TextButton(onClick={showSettings=false;settingsPage="home"}){Text("بستن")}})
+}){Text("ذخیره")} else TextButton(onClick={showSettings=false;settingsPage="home";mode=prefs.getString("mode",mode)?:mode}){Text("بستن")}})
 }
 }
 }
