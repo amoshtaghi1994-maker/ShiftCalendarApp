@@ -463,6 +463,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("Ø
       Card(Modifier.size(30.dp).clickable{stages=stages.toMutableList().also{it[i]=it[i].copy(colorHex=hex)}},shape=RoundedCornerShape(8.dp),colors=CardDefaults.cardColors(containerColor=Color(android.graphics.Color.parseColor(hex)))){}
      }
     }
+    }
     Divider()
    }
   }
