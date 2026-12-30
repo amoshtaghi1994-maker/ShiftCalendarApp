@@ -38,9 +38,10 @@ object EventNotifications {
             val month = p[3].toIntOrNull() ?: return@forEachIndexed
             val day = p[4].toIntOrNull() ?: return@forEachIndexed
             val enabled = p.getOrNull(5) == "1"
+            val completed = p.getOrNull(8) == "1"
             val offsets = p.getOrNull(6).orEmpty().split(",").mapNotNull { it.toIntOrNull() }.filter { it in 0..30 }.distinct()
             val time = p.getOrNull(7) ?: "09:00"
-            if (!enabled || offsets.isEmpty() || day !in 1..31) return@forEachIndexed
+            if (!enabled || completed || offsets.isEmpty() || day !in 1..31) return@forEachIndexed
             offsets.forEach { offset ->
                 val id = ((eventIndex.toString() + "|" + title + "|" + kind + "|" + year + "|" + month + "|" + day + "|" + offset).hashCode() and 0x7fffffff).coerceAtLeast(1)
                 newIds.add(id)
