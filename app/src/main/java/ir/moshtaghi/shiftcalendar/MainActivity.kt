@@ -72,6 +72,35 @@ class MainActivity:ComponentActivity(){
  }
 }
 
+
+@Composable
+private fun NumberPicker(value:Int, range:IntRange, label:String, onSelected:(Int)->Unit, modifier:Modifier=Modifier){
+ var expanded by remember{mutableStateOf(false)}
+ Box(modifier){
+  OutlinedButton(onClick={expanded=true},modifier=Modifier.fillMaxWidth()){
+   Column(horizontalAlignment=Alignment.CenterHorizontally){
+    Text(label,style=MaterialTheme.typography.labelSmall)
+    Text(fa(value),fontWeight=FontWeight.Bold)
+   }
+  }
+  DropdownMenu(expanded=expanded,onDismissRequest={expanded=false},modifier=Modifier.heightIn(max=300.dp)){
+   Column(Modifier.verticalScroll(rememberScrollState())){
+    range.forEach{n->DropdownMenuItem(text={Text(fa(n))},onClick={expanded=false;onSelected(n)})}
+   }
+  }
+ }
+}
+@Composable
+private fun ClockPicker(value:String,label:String,onChanged:(String)->Unit,modifier:Modifier=Modifier){
+ val parts=value.split(":")
+ val hour=parts.getOrNull(0)?.toIntOrNull()?.coerceIn(0,23)?:0
+ val minute=parts.getOrNull(1)?.toIntOrNull()?.coerceIn(0,59)?:0
+ Row(modifier,horizontalArrangement=Arrangement.spacedBy(6.dp)){
+  NumberPicker(hour,0..23,"ساعت", {onChanged(String.format(Locale.US,"%02d:%02d",it,minute))},Modifier.weight(1f))
+  NumberPicker(minute,0..59,"دقیقه", {onChanged(String.format(Locale.US,"%02d:%02d",hour,it))},Modifier.weight(1f))
+ }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun CalendarApp(){
  val context=LocalContext.current
@@ -319,9 +348,9 @@ if(showEvents) AlertDialog(
    FilterChip(selected=eventKind=="سالانه",onClick={eventKind="سالانه"},label={Text("سالانه")})
    FilterChip(selected=eventKind=="ماهانه",onClick={eventKind="ماهانه"},label={Text("ماهانه")})
   }
-  if(eventKind!="ماهانه") OutlinedTextField(eventMonth,{eventMonth=it.filter{c->c.isDigit()}},label={Text("ماه (۱ تا ۱۲)")},singleLine=true)
-  if(eventKind=="یک‌بار") OutlinedTextField(eventYear,{eventYear=it.filter{c->c.isDigit()}},label={Text("سال")},singleLine=true)
-  OutlinedTextField(eventDay,{eventDay=it.filter{c->c.isDigit()}},label={Text(if(eventKind=="ماهانه")"روز هر ماه" else "روز")},singleLine=true)
+  if(eventKind!="ماهانه") NumberPicker(enDigits(eventMonth).toIntOrNull()?.coerceIn(1,12)?:1,1..12,"ماه",{eventMonth=it.toString()},Modifier.weight(1f))
+  if(eventKind=="یک‌بار") NumberPicker(enDigits(eventYear).toIntOrNull()?.coerceIn(1403,1433)?:t.first,1403..1433,"سال",{eventYear=it.toString()},Modifier.weight(1f))
+  NumberPicker(enDigits(eventDay).toIntOrNull()?.coerceIn(1,31)?:1,1..31,if(eventKind=="ماهانه")"روز هر ماه" else "روز",{eventDay=it.toString()},Modifier.weight(1f))
   Divider()
   Row(verticalAlignment=Alignment.CenterVertically){Checkbox(checked=eventNotify,onCheckedChange={eventNotify=it});Text("برای این مناسبت نوتیفیکیشن بده")}
   if(eventNotify){
@@ -331,7 +360,7 @@ if(showEvents) AlertDialog(
     FilterChip(selected=eventReminder1,onClick={eventReminder1=!eventReminder1},label={Text("۱ روز قبل")})
     FilterChip(selected=eventReminder0,onClick={eventReminder0=!eventReminder0},label={Text("روز مناسبت")})
    }
-   OutlinedTextField(eventReminderTime,{eventReminderTime=it},label={Text("ساعت یادآوری (HH:mm)")},singleLine=true)
+   ClockPicker(eventReminderTime,"ساعت یادآوری"){eventReminderTime=it}
   }
   Button(onClick={
    val d=enDigits(eventDay).toIntOrNull()?:0
@@ -407,14 +436,14 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
  if(ex.isNotBlank() || dayStart.isNotBlank() || dayEnd.isNotBlank() || dayAlarmMode!="پیش‌فرض"){
   Text("ساعت حضور این روز (اختیاری)")
   Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){
-   OutlinedTextField(dayStart,{dayStart=it},Modifier.weight(1f),label={Text("شروع HH:mm")},singleLine=true)
-   OutlinedTextField(dayEnd,{dayEnd=it},Modifier.weight(1f),label={Text("پایان HH:mm")},singleLine=true)
+   ClockPicker(dayStart,"شروع کار",{dayStart=it},Modifier.weight(1f))
+   ClockPicker(dayEnd,"پایان کار",{dayEnd=it},Modifier.weight(1f))
   }
   Text("وضعیت آلارم این روز")
   Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
    listOf("پیش‌فرض","روشن","خاموش").forEach{v->FilterChip(selected=dayAlarmMode==v,onClick={dayAlarmMode=v},label={Text(v)})}
   }
-  if(dayAlarmMode=="روشن") OutlinedTextField(dayAlarmTime,{dayAlarmTime=it},label={Text("ساعت آلارم (HH:mm)")},singleLine=true)
+  if(dayAlarmMode=="روشن") ClockPicker(dayAlarmTime,"ساعت آلارم"){dayAlarmTime=it}
  }
 }},confirmButton={TextButton(onClick={val validOverride=dayAlarmMode!="روشن" || validClock(dayAlarmTime)
  val validHours=(dayStart.isBlank() || validClock(dayStart)) && (dayEnd.isBlank() || validClock(dayEnd))
@@ -436,8 +465,8 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
  if(mode=="اداری"){
  Text("ساعت‌های پیش‌فرض حضور")
  Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
-  OutlinedTextField(workStart,{workStart=it},Modifier.weight(1f),label={Text("شروع کار (HH:mm)")},singleLine=true)
-  OutlinedTextField(workEnd,{workEnd=it},Modifier.weight(1f),label={Text("پایان کار (HH:mm)")},singleLine=true)
+  ClockPicker(workStart,"شروع کار",{workStart=it},Modifier.weight(1f))
+  ClockPicker(workEnd,"پایان کار",{workEnd=it},Modifier.weight(1f))
  }
  Text("آلارم روزانه")
  Row(verticalAlignment=Alignment.CenterVertically){
@@ -451,7 +480,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
   })
   Text("فعال باشد")
  }
- OutlinedTextField(alarmTime,{alarmTime=it},label={Text("ساعت آلارم (HH:mm)")},singleLine=true)
+ ClockPicker(alarmTime,"ساعت آلارم"){alarmTime=it}
  }
  if(mode=="اداری"){
   Text("روزهای کاری هفته")
@@ -475,13 +504,13 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
     }
     if(expandedStageIndex==i){
      Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){
-      OutlinedTextField(s.startTime,{v->stages=stages.toMutableList().also{it[i]=it[i].copy(startTime=v)}},Modifier.weight(1f),label={Text("شروع (HH:mm)")},singleLine=true)
-      OutlinedTextField(s.endTime,{v->stages=stages.toMutableList().also{it[i]=it[i].copy(endTime=v)}},Modifier.weight(1f),label={Text("پایان (HH:mm)")},singleLine=true)
+      ClockPicker(s.startTime,"شروع",{v->stages=stages.toMutableList().also{it[i]=it[i].copy(startTime=v)}},Modifier.weight(1f))
+      ClockPicker(s.endTime,"پایان",{v->stages=stages.toMutableList().also{it[i]=it[i].copy(endTime=v)}},Modifier.weight(1f))
      }
      Row(verticalAlignment=Alignment.CenterVertically){
       Checkbox(checked=s.alarmEnabled,onCheckedChange={v->stages=stages.toMutableList().also{it[i]=it[i].copy(alarmEnabled=v)}})
       Text("آلارم این مرحله")
-      if(s.alarmEnabled) OutlinedTextField(s.alarmTime,{v->stages=stages.toMutableList().also{it[i]=it[i].copy(alarmTime=v)}},Modifier.weight(1f),label={Text("زمان آلارم")},singleLine=true)
+      if(s.alarmEnabled) ClockPicker(s.alarmTime,"زمان آلارم",{v->stages=stages.toMutableList().also{it[i]=it[i].copy(alarmTime=v)}},Modifier.weight(1f))
      }
     OutlinedTextField(s.subtitle,{v->stages=stages.toMutableList().also{it[i]=it[i].copy(subtitle=v)}},Modifier.fillMaxWidth(),label={Text("توضیح کوتاه (اختیاری)")},singleLine=true)
     Text("رنگ کاشی")
@@ -496,7 +525,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
   }
   TextButton(onClick={stages=stages+Stage("",1);expandedStageIndex=stages.lastIndex}){Text("+ افزودن شیفت")}
   Text("تاریخ شروع برنامه")
-  Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){OutlinedTextField(anchorYearInput,{anchorYearInput=it.filter{c->c.isDigit()};ay=enDigits(anchorYearInput).toIntOrNull()?:0},Modifier.weight(1f),label={Text("سال")});OutlinedTextField(anchorMonthInput,{anchorMonthInput=it.filter{c->c.isDigit()};am=(enDigits(anchorMonthInput).toIntOrNull()?.minus(1)?:-1).coerceIn(-1,11)},Modifier.weight(1f),label={Text("ماه")});OutlinedTextField(anchorDayInput,{anchorDayInput=it.filter{c->c.isDigit()};ad=enDigits(anchorDayInput).toIntOrNull()?:0},Modifier.weight(1f),label={Text("روز")})}
+  Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){NumberPicker(anchorYearInput.toIntOrNull()?.coerceIn(1403,1433)?:t.first,1403..1433,"سال",{anchorYearInput=it.toString();ay=it},Modifier.weight(1f));NumberPicker(anchorMonthInput.toIntOrNull()?.coerceIn(1,12)?:1,1..12,"ماه",{anchorMonthInput=it.toString();am=it-1},Modifier.weight(1f));NumberPicker(anchorDayInput.toIntOrNull()?.coerceIn(1,31)?:1,1..31,"روز",{anchorDayInput=it.toString();ad=it},Modifier.weight(1f))}
   Text("شیفت فعال در تاریخ شروع")
   Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
    stages.forEachIndexed{i,stage->FilterChip(selected=anchorStageIndex==i,onClick={anchorStageIndex=i},label={Text(stage.name.ifBlank{"شیفت "+fa(i+1)})})}
@@ -504,7 +533,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
  }
   if(mode=="اداری"){
    Text("اعمال تغییرات از این تاریخ به بعد (گذشته تغییر نمی‌کند)")
-   Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){OutlinedTextField(applyY.toString(),{applyY=(enDigits(it).toIntOrNull()?:applyY).coerceIn(1403,1433)},Modifier.weight(1f),label={Text("سال اعمال")});OutlinedTextField((applyM+1).toString(),{applyM=((enDigits(it).toIntOrNull()?:applyM+1)-1).coerceIn(0,11)},Modifier.weight(1f),label={Text("ماه اعمال")});OutlinedTextField(applyD.toString(),{applyD=(enDigits(it).toIntOrNull()?:applyD).coerceIn(1,31)},Modifier.weight(1f),label={Text("روز اعمال")})}
+   Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){NumberPicker(applyY,1403..1433,"سال اعمال",{applyY=it},Modifier.weight(1f));NumberPicker(applyM+1,1..12,"ماه اعمال",{applyM=it-1},Modifier.weight(1f));NumberPicker(applyD,1..31,"روز اعمال",{applyD=it},Modifier.weight(1f))}
   }
 }},confirmButton={TextButton(onClick={
  if(mode=="شیفتی" && (stages.isEmpty() || ay !in 1403..1433 || am !in 0..11 || ad !in 1..31)){
