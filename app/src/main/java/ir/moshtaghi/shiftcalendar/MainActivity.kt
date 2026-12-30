@@ -200,7 +200,7 @@ private fun SettingsTile(title:String,subtitle:String,onClick:()->Unit){
  }
  var adminDays by remember{mutableStateOf(prefs.getString("admin_days","")?:"")}
  var adminHolidays by remember{mutableStateOf(prefs.getString("admin_holidays","")?:"")}
- var adminDayHoursText by remember{mutableStateOf(prefs.getString("admin_day_hours","")?:"")}
+ var adminDayHoursText by remember{mutableStateOf(prefs.getString("admin_day_hours",null) ?: if(workStart.isNotBlank() || workEnd.isNotBlank()) adminDays.split(",").filter{it.isNotBlank()}.joinToString(";"){"$it~${enDigits(workStart)}~${enDigits(workEnd)}"} else "")}
  var weeklyOffDays by remember{mutableStateOf((prefs.getString("weekly_off_days","")?:"").split(",").filter{it.isNotBlank()})}
  var holidayYear by remember{mutableIntStateOf(t.first)}
  var holidayMonth by remember{mutableIntStateOf(t.second+1)}
