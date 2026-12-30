@@ -77,25 +77,32 @@ class MainActivity:ComponentActivity(){
 private fun NumberPicker(value:Int, range:IntRange, label:String, onSelected:(Int)->Unit, modifier:Modifier=Modifier){
  var expanded by remember{mutableStateOf(false)}
  Box(modifier){
-  OutlinedButton(onClick={expanded=true},modifier=Modifier.fillMaxWidth()){
+  OutlinedButton(onClick={expanded=true},modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(3.dp)){
    Column(horizontalAlignment=Alignment.CenterHorizontally){
     Text(label,style=MaterialTheme.typography.labelSmall)
     Text(fa(value),fontWeight=FontWeight.Bold)
    }
   }
-  DropdownMenu(expanded=expanded,onDismissRequest={expanded=false},modifier=Modifier.heightIn(max=300.dp)){
-   range.forEach{n->DropdownMenuItem(text={Text(fa(n))},onClick={expanded=false;onSelected(n)})}
-  }
  }
+ if(expanded) AlertDialog(
+  onDismissRequest={expanded=false},
+  title={Text(label)},
+  text={Column(Modifier.heightIn(max=360.dp).verticalScroll(rememberScrollState())){
+   range.forEach{n->TextButton(onClick={expanded=false;onSelected(n)},modifier=Modifier.fillMaxWidth()){Text(fa(n))}}
+  }},
+  confirmButton={TextButton(onClick={expanded=false}){Text("بستن")}}
+ ) 
 }
 @Composable
 private fun ClockPicker(value:String,label:String,onChanged:(String)->Unit,modifier:Modifier=Modifier){
  val parts=value.split(":")
  val hour=parts.getOrNull(0)?.toIntOrNull()?.coerceIn(0,23)?:0
  val minute=parts.getOrNull(1)?.toIntOrNull()?.coerceIn(0,59)?:0
- Row(modifier,horizontalArrangement=Arrangement.spacedBy(6.dp)){
-  NumberPicker(hour,0..23,"ساعت", {onChanged(String.format(Locale.US,"%02d:%02d",it,minute))},Modifier.weight(1f))
-  NumberPicker(minute,0..59,"دقیقه", {onChanged(String.format(Locale.US,"%02d:%02d",hour,it))},Modifier.weight(1f))
+ CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr){
+  Row(modifier,horizontalArrangement=Arrangement.spacedBy(6.dp)){
+   NumberPicker(hour,0..23,"ساعت", {onChanged(String.format(Locale.US,"%02d:%02d",it,minute))},Modifier.weight(1f))
+   NumberPicker(minute,0..59,"دقیقه", {onChanged(String.format(Locale.US,"%02d:%02d",hour,it))},Modifier.weight(1f))
+  }
  }
 }
 
@@ -246,13 +253,13 @@ private fun SettingsTile(title:String,subtitle:String,onClick:()->Unit){
  val days=(0 until offset).map{0}+(1..count).toList()
  MaterialTheme(colorScheme=lightColorScheme(primary=Color(0xFF245B80))){
  CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Rtl){
- Scaffold(topBar={TopAppBar(title={Text("تقویم کاری من",fontWeight=FontWeight.Bold)},actions={TextButton(onClick={year=t.first;month=t.second;yearView=false}){Text("امروز")};TextButton(onClick={showSettings=true}){Text("⚙")}})}){p->
+ Scaffold(topBar={TopAppBar(title={Text("تقویم کاری من",fontWeight=FontWeight.Bold)},actions={TextButton(onClick={year=t.first;month=t.second;yearView=false}){Text("↶",style=MaterialTheme.typography.headlineSmall)};TextButton(onClick={showSettings=true}){Text("⚙︎",style=MaterialTheme.typography.titleLarge)}})}){p->
  Column(Modifier.fillMaxSize().padding(p).padding(10.dp).pointerInput(year,month,yearView){
  var drag=0f
  detectHorizontalDragGestures(onHorizontalDrag={_,amount->drag+=amount},onDragEnd={
-  if(drag < -70f){
+  if(drag > 70f){
    if(yearView){if(year<1433)year++}else if(year<1433||month<11){if(month==11){month=0;year++}else month++}
-  }else if(drag > 70f){
+  }else if(drag < -70f){
    if(yearView){if(year>1403)year--}else if(year>1403||month>0){if(month==0){month=11;year--}else month--}
   }
   drag=0f
@@ -274,7 +281,7 @@ private fun SettingsTile(title:String,subtitle:String,onClick:()->Unit){
   }else{
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
    TextButton(onClick={if(year>1403||month>0){if(month==0){month=11;year--}else month--}}){Text("ماه قبل")}
-   Text(months[month]+" "+fa(year),Modifier.clickable{yearView=true},style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
+   Text(months[month]+" "+fa(year),Modifier.clickable{showMonthPicker=true},style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
    TextButton(onClick={if(year<1433||month<11){if(month==11){month=0;year++}else month++}}){Text("ماه بعد")}
   }
   }
@@ -291,7 +298,10 @@ private fun SettingsTile(title:String,subtitle:String,onClick:()->Unit){
     val adminConfig=adminConfigAt(year,month,d)
     val dayAdminDays=adminConfig.getOrNull(0).orEmpty()
     val officialHoliday=adminHolidays.split(",").map{enDigits(it.trim())}.contains(dateKey)
-    val holiday=officialHoliday || (dayMode=="اداری" && !dayAdminDays.split(",").map{it.trim()}.contains(weekdayName))
+    val weeklyOff=dayMode=="اداری" && !dayAdminDays.split(",").map{it.trim()}.contains(weekdayName)
+     val organizationHoliday=data.substringBefore("|")=="تعطیلی سازمانی"
+     val holidayMark=officialHoliday || organizationHoliday
+     val holiday=holidayMark || weeklyOff
     val label=if(data.substringBefore("|").isNotBlank())data.substringBefore("|") else if(holiday)"تعطیل" else if(dayMode=="شیفتی")stageInfoAt(year,month,d)?.name.orEmpty() else if(dayMode=="اداری" && dayAdminDays.isNotBlank())"روزکاری" else ""
     val current=year==t.first&&month==t.second&&d==t.third
     val stageColor=stageInfoAt(year,month,d)?.colorHex?.let{runCatching{Color(android.graphics.Color.parseColor(it))}.getOrNull()}?:Color(0xFFF0F4F7)
@@ -304,9 +314,9 @@ private fun SettingsTile(title:String,subtitle:String,onClick:()->Unit){
      dayEnd=parts.getOrNull(3).orEmpty()
      dayAlarmMode=parts.getOrNull(4)?.takeIf{it in listOf("پیش‌فرض","روشن","خاموش")} ?: "پیش‌فرض"
      dayAlarmTime=parts.getOrNull(5).orEmpty()
-    },shape=RoundedCornerShape(3.dp),colors=CardDefaults.cardColors(containerColor=if(current)Color(0xFFDCEAF4)else if(holiday)Color(0xFFFFEEEE)else if(dayMode=="شیفتی")stageColor else Color(0xFFF0F4F7)),border=if(data.isNotBlank())BorderStroke(1.dp,Color.Red)else null){
+    },shape=RoundedCornerShape(3.dp),colors=CardDefaults.cardColors(containerColor=if(current)Color(0xFFDCEAF4)else if(dayMode=="شیفتی")stageColor else if(holidayMark)Color(0xFFFFEEEE)else Color(0xFFF0F4F7)),border=if(data.isNotBlank())BorderStroke(1.dp,Color.Red)else null){
      Column(Modifier.fillMaxSize().padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
-      Text(fa(d),fontWeight=if(current)FontWeight.ExtraBold else FontWeight.Medium,color=if(holiday)Color.Red else Color.Black)
+      Text(fa(d),fontWeight=if(current)FontWeight.ExtraBold else FontWeight.Medium,color=if(holidayMark)Color.Red else Color.Black)
       if(label.isNotBlank()) Text(label,style=if(data.substringBefore("|").isNotBlank())MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelSmall,fontWeight=if(data.substringBefore("|").isNotBlank())FontWeight.Bold else FontWeight.Normal,maxLines=2)
       if(dayMode=="شیفتی") stageInfoAt(year,month,d)?.subtitle?.takeIf{it.isNotBlank()}?.let{Text(it,style=MaterialTheme.typography.labelSmall,maxLines=1,color=Color.DarkGray)}
        if(personalEvents.any{it.day.coerceAtMost(count)==d && (!it.completed || year<t.first || (year==t.first && (month<t.second || (month==t.second && d<=t.third)))) && (it.kind=="ماهانه" || ((it.kind=="سالانه" || it.kind=="یک‌بار") && it.month==month+1 && (it.kind!="یک‌بار" || it.year==year)))}) Text("●",color=Color(0xFF1976D2),style=MaterialTheme.typography.labelSmall)
@@ -360,9 +370,12 @@ if(showEvents) AlertDialog(
    FilterChip(selected=eventKind=="سالانه",onClick={eventKind="سالانه"},label={Text("سالانه")})
    FilterChip(selected=eventKind=="ماهانه",onClick={eventKind="ماهانه"},label={Text("ماهانه")})
   }
-  if(eventKind!="ماهانه") NumberPicker(enDigits(eventMonth).toIntOrNull()?.coerceIn(1,12)?:1,1..12,"ماه",{eventMonth=it.toString()},Modifier.weight(1f))
-  if(eventKind=="یک‌بار") NumberPicker(enDigits(eventYear).toIntOrNull()?.coerceIn(1403,1433)?:t.first,1403..1433,"سال",{eventYear=it.toString()},Modifier.weight(1f))
-  NumberPicker(enDigits(eventDay).toIntOrNull()?.coerceIn(1,31)?:1,1..31,if(eventKind=="ماهانه")"روز هر ماه" else "روز",{eventDay=it.toString()},Modifier.weight(1f))
+  if(eventKind!="ماهانه") NumberPicker(enDigits(eventMonth).toIntOrNull()?.coerceIn(1,12)?:1,1..12,"ماه",{eventMonth=it.toString();val y=enDigits(eventYear).toIntOrNull()?:t.first;eventDay=enDigits(eventDay).toIntOrNull()?.coerceAtMost(pc(y,it-1,1).getActualMaximum(Calendar.DAY_OF_MONTH))?.toString()?: "1"},Modifier.weight(1f))
+  if(eventKind=="یک‌بار") NumberPicker(enDigits(eventYear).toIntOrNull()?.coerceIn(1403,1433)?:t.first,1403..1433,"سال",{eventYear=it.toString();val m=(enDigits(eventMonth).toIntOrNull()?:1)-1;eventDay=enDigits(eventDay).toIntOrNull()?.coerceAtMost(pc(it,m,1).getActualMaximum(Calendar.DAY_OF_MONTH))?.toString()?: "1"},Modifier.weight(1f))
+  val eventMonthNumber=(enDigits(eventMonth).toIntOrNull()?:1)-1
+  val eventYearNumber=enDigits(eventYear).toIntOrNull()?:t.first
+  val eventMaxDay=if(eventKind=="ماهانه")31 else pc(eventYearNumber,eventMonthNumber.coerceIn(0,11),1).getActualMaximum(Calendar.DAY_OF_MONTH)
+  NumberPicker(enDigits(eventDay).toIntOrNull()?.coerceIn(1,eventMaxDay)?:1,1..eventMaxDay,if(eventKind=="ماهانه")"روز هر ماه" else "روز",{eventDay=it.toString()},Modifier.weight(1f))
   Divider()
   Row(verticalAlignment=Alignment.CenterVertically){Checkbox(checked=eventNotify,onCheckedChange={eventNotify=it});Text("برای این مناسبت نوتیفیکیشن بده")}
   if(eventNotify){
@@ -416,7 +429,15 @@ if(showEvents) AlertDialog(
  confirmButton={TextButton(onClick={showEvents=false}){Text("بستن")}}
 )
 
-if(showModeChoice) AlertDialog(
+if(showMonthPicker) AlertDialog(
+ onDismissRequest={showMonthPicker=false},
+ title={Text("انتخاب ماه")},
+ text={Column(Modifier.heightIn(max=360.dp).verticalScroll(rememberScrollState())){
+  months.forEachIndexed{index,name->TextButton(onClick={month=index;showMonthPicker=false},modifier=Modifier.fillMaxWidth()){Text(name)}}
+ }},
+ confirmButton={TextButton(onClick={showMonthPicker=false}){Text("بستن")}}
+ )
+ if(showModeChoice) AlertDialog(
  onDismissRequest={},
  title={Text("کدام حالت کاری مد نظر شماست؟")},
  text={Column(verticalArrangement=Arrangement.spacedBy(12.dp)){
@@ -443,7 +464,10 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
  val dayEvents=personalEvents.filter{it.day.coerceAtMost(pc(year,month,1).getActualMaximum(Calendar.DAY_OF_MONTH))==selected && (!it.completed || year<t.first || (year==t.first && (month<t.second || selected<=t.third))) && (it.kind=="ماهانه" || ((it.kind=="سالانه" || it.kind=="یک‌بار") && it.month==month+1 && (it.kind!="یک‌بار" || it.year==year)))}
  if(dayEvents.isNotEmpty()){Text("مناسبت‌های این روز",fontWeight=FontWeight.Bold);dayEvents.forEach{Text("• "+it.title+" ("+it.kind+")",color=Color(0xFF8A4B9D))}}
  Text("نوع استثنا")
- OutlinedTextField(ex,{ex=it},label={Text("نوع دلخواه / ویرایش استثنا")},singleLine=true)
+ Row(horizontalArrangement=Arrangement.spacedBy(5.dp),verticalAlignment=Alignment.CenterVertically){
+  FilterChip(selected=ex=="تعطیلی سازمانی",onClick={ex=if(ex=="تعطیلی سازمانی")"" else "تعطیلی سازمانی"},label={Text("تعطیلی سازمانی")})
+  OutlinedTextField(ex.takeIf{it!="تعطیلی سازمانی"}?:"",{if(ex!="تعطیلی سازمانی")ex=it},label={Text("نوع دلخواه / ویرایش استثنا")},singleLine=true,modifier=Modifier.weight(1f))
+ }
  OutlinedTextField(note,{note=it},label={Text("یادداشت")},minLines=2)
  if(ex.isNotBlank() || dayStart.isNotBlank() || dayEnd.isNotBlank() || dayAlarmMode!="پیش‌فرض"){
   Text("ساعت حضور این روز (اختیاری)")
@@ -474,8 +498,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="h
   Text("بخش موردنظر را انتخاب کن.",style=MaterialTheme.typography.bodyMedium)
   SettingsTile("تنظیمات برنامه کاری",if(mode=="اداری")"ساعت کار، روزهای کاری و تعطیلات" else "چرخه، ساعت و آلارم شیفت‌ها"){settingsPage="work"}
   SettingsTile("رویدادهای شخصی","ثبت و مدیریت مناسبت‌ها و یادآورها"){showSettings=false;settingsPage="home";editingEventIndex=-1;eventTitle="";eventNotify=false;eventReminder1=false;eventReminder3=false;eventReminder0=false;eventReminderTime="";showEvents=true}
-  SettingsTile("نمای سالانه تقویم","مشاهده همه ماه‌های سال"){showSettings=false;settingsPage="home";yearView=true}
- }else if(settingsPage=="work"){
+  }else if(settingsPage=="work"){
  Text("نوع برنامه کاری")
 
  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){listOf("شیفتی","اداری").forEach{s->FilterChip(selected=mode==s,onClick={mode=s},label={Text(s)})}}
@@ -531,22 +554,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="h
   }
   }
  if(mode=="اداری"){
-Text("تعطیلات رسمی و سازمانی")
- Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
-  NumberPicker(holidayYear,1403..1433,"سال",{holidayYear=it;holidayDay=holidayDay.coerceAtMost(pc(it,holidayMonth-1,1).getActualMaximum(Calendar.DAY_OF_MONTH))},Modifier.weight(1f))
-  NumberPicker(holidayMonth,1..12,"ماه",{holidayMonth=it;holidayDay=holidayDay.coerceAtMost(pc(holidayYear,it-1,1).getActualMaximum(Calendar.DAY_OF_MONTH))},Modifier.weight(1f))
-  NumberPicker(holidayDay,1..pc(holidayYear,holidayMonth-1,1).getActualMaximum(Calendar.DAY_OF_MONTH),"روز",{holidayDay=it},Modifier.weight(1f))
- }
- TextButton(onClick={
-  val key=String.format(Locale.US,"%04d-%02d-%02d",holidayYear,holidayMonth,holidayDay)
-  adminHolidays=(adminHolidays.split(",").filter{it.isNotBlank()}+key).distinct().joinToString(",")
- }){Text("افزودن تعطیلی")}
- adminHolidays.split(",").filter{it.isNotBlank()}.forEach{date->
-  Row(verticalAlignment=Alignment.CenterVertically){
-   Text(date.replace("-", " / ").map{if(it in '0'..'9') "۰۱۲۳۴۵۶۷۸۹"[it-'0'] else it}.joinToString(""),Modifier.weight(1f))
-   TextButton(onClick={adminHolidays=adminHolidays.split(",").filter{it.isNotBlank()&&it!=date}.joinToString(",")}){Text("حذف")}
-  }
- }
+  Text("تعطیلات رسمی از تقویم نمایش داده می‌شوند. تعطیلی سازمانی را از کاشی همان روز ثبت کن.")
  }
  if(mode=="شیفتی"){
   Text("مراحل چرخه و تعداد روز")
@@ -589,14 +597,14 @@ Text("تعطیلات رسمی و سازمانی")
  }
   if(mode=="اداری"){
    Text("اعمال تغییرات از این تاریخ به بعد (گذشته تغییر نمی‌کند)")
-   Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){NumberPicker(applyY,1403..1433,"سال اعمال",{applyY=it;applyD=applyD.coerceAtMost(pc(it,applyM,1).getActualMaximum(Calendar.DAY_OF_MONTH))},Modifier.weight(1f));NumberPicker(applyM+1,1..12,"ماه اعمال",{applyM=it-1;applyD=applyD.coerceAtMost(pc(applyY,it-1,1).getActualMaximum(Calendar.DAY_OF_MONTH))},Modifier.weight(1f));NumberPicker(applyD.coerceIn(1,pc(applyY,applyM,1).getActualMaximum(Calendar.DAY_OF_MONTH)),1..pc(applyY,applyM,1).getActualMaximum(Calendar.DAY_OF_MONTH),"روز اعمال",{applyD=it},Modifier.weight(1f))}
+   Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){NumberPicker(applyY,1403..1433,"سال",{applyY=it;applyD=applyD.coerceAtMost(pc(it,applyM,1).getActualMaximum(Calendar.DAY_OF_MONTH))},Modifier.weight(1f));NumberPicker(applyM+1,1..12,"ماه",{applyM=it-1;applyD=applyD.coerceAtMost(pc(applyY,it-1,1).getActualMaximum(Calendar.DAY_OF_MONTH))},Modifier.weight(1f));NumberPicker(applyD.coerceIn(1,pc(applyY,applyM,1).getActualMaximum(Calendar.DAY_OF_MONTH)),1..pc(applyY,applyM,1).getActualMaximum(Calendar.DAY_OF_MONTH),"روز",{applyD=it},Modifier.weight(1f))}
   }
 }}},confirmButton={if(settingsPage=="work")TextButton(onClick={
  if(mode=="شیفتی" && (stages.isEmpty() || ay !in 1403..1433 || am !in 0..11 || ad !in 1..31)){
  android.widget.Toast.makeText(context,"مراحل شیفت و تاریخ شروع را کامل وارد کن.",android.widget.Toast.LENGTH_LONG).show()
  return@TextButton
  }
- if(mode=="شیفتی" && stages.any{it.name.isNotBlank() && it.name!="استراحت" && (!validClock(it.startTime) || !validClock(it.endTime) || (it.alarmEnabled && !validClock(it.alarmTime)))}){
+ if(mode=="شیفتی" && stages.any{it.name.isNotBlank() && ((it.startTime.isNotBlank() && !validClock(it.startTime)) || (it.endTime.isNotBlank() && !validClock(it.endTime)) || (it.alarmEnabled && !validClock(it.alarmTime)))}){
  android.widget.Toast.makeText(context,"ساعت شروع و پایان هر مرحله کاری را وارد کن؛ در صورت فعال بودن آلارم، ساعت آن را هم بنویس.",android.widget.Toast.LENGTH_LONG).show()
  return@TextButton
  }
@@ -627,6 +635,7 @@ Text("تعطیلات رسمی و سازمانی")
  if(wantsAlarm && android.os.Build.VERSION.SDK_INT>=33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED && context is Activity) ActivityCompat.requestPermissions(context,arrayOf(Manifest.permission.POST_NOTIFICATIONS),993)
  runCatching { WorkAlarm.scheduleNext(context) }
  editor.putBoolean("onboarding_complete",true).apply()
+ refresh++
  showModeChoice=false
  showSettings=false
  settingsPage="home"
