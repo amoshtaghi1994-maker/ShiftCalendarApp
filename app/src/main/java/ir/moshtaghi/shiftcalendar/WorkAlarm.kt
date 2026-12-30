@@ -125,6 +125,12 @@ object WorkAlarm {
                 Calendar.TUESDAY -> "سه‌شنبه"; Calendar.WEDNESDAY -> "چهارشنبه"; Calendar.THURSDAY -> "پنجشنبه"
                 else -> "جمعه"
             }
+            val dateKey=String.format(Locale.US,"%04d-%02d-%02d",y,m+1,d)
+            val officialHoliday=(prefs.getString("admin_holidays","") ?: "").split(",").map{enDigits(it.trim())}.contains(dateKey)
+            val dayData=prefs.getString("day_${y}_${m+1}_${d}","") ?: ""
+            val organizationHoliday=dayData.substringBefore("|")=="تعطیلی سازمانی"
+            // Admin alarms are restricted to selected workdays, even when a day override exists.
+            if(name !in days || officialHoliday || organizationHoliday) continue
             val override=dayAlarmOverride(prefs,y,m,d)
             if(override.first=="خاموش") continue
             if(override.first=="روشن" && validTime(override.second)) {
@@ -133,9 +139,7 @@ object WorkAlarm {
                 if(cal.timeInMillis>now){normalNext=cal.timeInMillis;break}
                 continue
             }
-            val dateKey=String.format(Locale.US,"%04d-%02d-%02d",y,m+1,d)
-            val officialHoliday=(prefs.getString("admin_holidays","") ?: "").split(",").map{enDigits(it.trim())}.contains(dateKey)
-            if(enabled && validTime(time) && name in days && !officialHoliday) {
+            if(enabled && validTime(time)) {
                 val hm=enDigits(time).split(":").map{it.toInt()}
                 cal.set(Calendar.HOUR_OF_DAY,hm[0]);cal.set(Calendar.MINUTE,hm[1])
                 if(cal.timeInMillis>now){normalNext=cal.timeInMillis;break}
@@ -149,7 +153,22 @@ object WorkAlarm {
             if(!key.startsWith("day_")) return@mapNotNull null
             val date=key.removePrefix("day_").split("_").mapNotNull{it.toIntOrNull()}
             val parts=(value as? String)?.split("|") ?: return@mapNotNull null
-            if(date.size!=3 || parts.getOrNull(4)!="روشن" || modeForDate(prefs,date[0],date[1]-1,date[2]).isBlank()) return@mapNotNull null
+            if(date.size!=3 || parts.getOrNull(4)!="روشن") return@mapNotNull null
+            val dayMode=modeForDate(prefs,date[0],date[1]-1,date[2])
+            if(dayMode.isBlank()) return@mapNotNull null
+            if(dayMode=="اداری") {
+                val config=adminConfigForDate(prefs,date[0],date[1]-1,date[2])
+                val selectedDays=config.getOrNull(0).orEmpty().split(",").map{it.trim()}.filter{it.isNotBlank()}.toSet()
+                val calDay=PersianCalendar(Locale("fa","IR")).apply { clear();set(Calendar.YEAR,date[0]);set(Calendar.MONTH,date[1]-1);set(Calendar.DAY_OF_MONTH,date[2]) }
+                val weekday=when(calDay.get(Calendar.DAY_OF_WEEK)) {
+                    Calendar.SATURDAY -> "شنبه"; Calendar.SUNDAY -> "یکشنبه"; Calendar.MONDAY -> "دوشنبه"
+                    Calendar.TUESDAY -> "سه‌شنبه"; Calendar.WEDNESDAY -> "چهارشنبه"; Calendar.THURSDAY -> "پنجشنبه"
+                    else -> "جمعه"
+                }
+                val key=String.format(Locale.US,"%04d-%02d-%02d",date[0],date[1],date[2])
+                val official=(prefs.getString("admin_holidays","") ?: "").split(",").map{enDigits(it.trim())}.contains(key)
+                if(weekday !in selectedDays || official || parts.firstOrNull()=="تعطیلی سازمانی") return@mapNotNull null
+            }
             val time=parts.getOrNull(5).orEmpty()
             if(!validTime(time)) return@mapNotNull null
             val hm=enDigits(time).split(":").map{it.toInt()}
