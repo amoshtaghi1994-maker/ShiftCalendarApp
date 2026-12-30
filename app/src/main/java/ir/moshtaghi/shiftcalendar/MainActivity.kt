@@ -200,7 +200,7 @@ class MainActivity:ComponentActivity(){
  val days=(0 until offset).map{0}+(1..count).toList()
  MaterialTheme(colorScheme=lightColorScheme(primary=Color(0xFF245B80))){
  CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Rtl){
- Scaffold(topBar={TopAppBar(title={Text("تقویم کاری من",fontWeight=FontWeight.Bold)},actions={TextButton(onClick={editingEventIndex=-1;eventTitle="";eventNotify=false;eventReminder1=false;eventReminder3=false;eventReminder0=false;eventReminderTime="";showEvents=true}){Text("مناسبت‌ها")};TextButton(onClick={showSettings=true}){Text("تنظیمات")}})}){p->
+ Scaffold(topBar={TopAppBar(title={Text("تقویم کاری من",fontWeight=FontWeight.Bold)},actions={TextButton(onClick={year=t.first;month=t.second;yearView=false}){Text("امروز")};TextButton(onClick={showSettings=true}){Text("⚙")}})}){p->
  Column(Modifier.fillMaxSize().padding(p).padding(10.dp).pointerInput(year,month,yearView){
  var drag=0f
  detectHorizontalDragGestures(onHorizontalDrag={_,amount->drag+=amount},onDragEnd={
@@ -394,7 +394,9 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
  if(dayAlarmMode=="روشن" && android.os.Build.VERSION.SDK_INT>=33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED && context is Activity) ActivityCompat.requestPermissions(context,arrayOf(Manifest.permission.POST_NOTIFICATIONS),994)
  prefs.edit().putString(dayKey(year,month,selected),if(ex.isBlank()&&note.isBlank()&&dayStart.isBlank()&&dayEnd.isBlank()&&dayAlarmMode=="پیش‌فرض")"" else value).apply();refresh++;WorkAlarm.scheduleNext(context);selected=0}){Text("ذخیره")}},dismissButton={TextButton(onClick={prefs.edit().remove(dayKey(year,month,selected)).apply();refresh++;WorkAlarm.scheduleNext(context);selected=0}){Text("بازگشت به پیش‌فرض")}})
 if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("تنظیمات برنامه")},text={Column(Modifier.heightIn(max=520.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(7.dp)){
- Text("نوع برنامه")
+ Text("نوع برنامه کاری")
+ Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){listOf("شیفتی","اداری").forEach{s->FilterChip(selected=mode==s,onClick={mode=s},label={Text(s)})}}
+ TextButton(onClick={showSettings=false;editingEventIndex=-1;eventTitle="";eventNotify=false;eventReminder1=false;eventReminder3=false;eventReminder0=false;eventReminderTime="";showEvents=true}){Text("رویدادهای شخصی")}
  Divider()
  if(mode=="اداری"){
  Text("ساعت‌های پیش‌فرض حضور")
@@ -417,12 +419,15 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
  OutlinedTextField(alarmTime,{alarmTime=it},label={Text("ساعت آلارم (HH:mm)")},singleLine=true)
  }
  if(mode=="اداری"){
-  Text("روزهای کاری اداری (با ویرگول جدا کن)")
-  OutlinedTextField(adminDays,{adminDays=it},minLines=2)
+  Text("روزهای کاری هفته")
+  Row(horizontalArrangement=Arrangement.spacedBy(3.dp)){
+   listOf("شنبه","یکشنبه","دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه").forEach{day->
+    FilterChip(selected=adminDays.split(",").contains(day),onClick={adminDays=if(adminDays.split(",").contains(day))adminDays.split(",").filter{it!=day}.joinToString(",") else (adminDays.split(",").filter{it.isNotBlank()}+day).distinct().joinToString(",")},label={Text(day.take(1))})
+   }
+  }
  }
  Text("تعطیلات رسمی و سازمانی (تاریخ‌ها را با کاما جدا کن؛ نمونه: 1405-01-01)")
  OutlinedTextField(adminHolidays,{adminHolidays=it},minLines=2)
- Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){listOf("شیفتی","اداری").forEach{s->FilterChip(selected=mode==s,onClick={mode=s},label={Text(s)})}}
  if(mode=="شیفتی"){
   Text("مراحل چرخه و تعداد روز")
   stages.forEachIndexed{i,s->
