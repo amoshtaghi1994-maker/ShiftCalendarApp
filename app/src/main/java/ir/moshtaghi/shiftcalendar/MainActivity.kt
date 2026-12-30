@@ -502,8 +502,10 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
    stages.forEachIndexed{i,stage->FilterChip(selected=anchorStageIndex==i,onClick={anchorStageIndex=i},label={Text(stage.name.ifBlank{"شیفت "+fa(i+1)})})}
   }
  }
-  Text("اعمال تغییرات از این تاریخ به بعد (گذشته تغییر نمی‌کند)")
-  Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){OutlinedTextField(applyY.toString(),{applyY=(enDigits(it).toIntOrNull()?:applyY).coerceIn(1403,1433)},Modifier.weight(1f),label={Text("سال اعمال")});OutlinedTextField((applyM+1).toString(),{applyM=((enDigits(it).toIntOrNull()?:applyM+1)-1).coerceIn(0,11)},Modifier.weight(1f),label={Text("ماه اعمال")});OutlinedTextField(applyD.toString(),{applyD=(enDigits(it).toIntOrNull()?:applyD).coerceIn(1,31)},Modifier.weight(1f),label={Text("روز اعمال")})}
+  if(mode=="اداری"){
+   Text("اعمال تغییرات از این تاریخ به بعد (گذشته تغییر نمی‌کند)")
+   Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){OutlinedTextField(applyY.toString(),{applyY=(enDigits(it).toIntOrNull()?:applyY).coerceIn(1403,1433)},Modifier.weight(1f),label={Text("سال اعمال")});OutlinedTextField((applyM+1).toString(),{applyM=((enDigits(it).toIntOrNull()?:applyM+1)-1).coerceIn(0,11)},Modifier.weight(1f),label={Text("ماه اعمال")});OutlinedTextField(applyD.toString(),{applyD=(enDigits(it).toIntOrNull()?:applyD).coerceIn(1,31)},Modifier.weight(1f),label={Text("روز اعمال")})}
+  }
 }},confirmButton={TextButton(onClick={
  if(mode=="شیفتی" && (stages.isEmpty() || ay !in 1403..1433 || am !in 0..11 || ad !in 1..31)){
  android.widget.Toast.makeText(context,"مراحل شیفت و تاریخ شروع را کامل وارد کن.",android.widget.Toast.LENGTH_LONG).show()
@@ -521,12 +523,15 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
  android.widget.Toast.makeText(context,"روزهای کاری اداری را وارد کن.",android.widget.Toast.LENGTH_LONG).show()
  return@TextButton
  }
+ val effectiveY=if(mode=="شیفتی")ay else applyY
+ val effectiveM=if(mode=="شیفتی")am else applyM
+ val effectiveD=if(mode=="شیفتی")ad else applyD
  val editor=prefs.edit()
  if(!prefs.contains("mode_initial") && mode.isNotBlank()) editor.putString("mode_initial",mode)
- editor.putString("mode_date_"+String.format(Locale.US,"%04d-%02d-%02d",applyY,applyM+1,applyD),mode)
+ editor.putString("mode_date_"+String.format(Locale.US,"%04d-%02d-%02d",effectiveY,effectiveM+1,effectiveD),mode)
  editor.putString("mode",mode)
- if(mode=="اداری") editor.putString("admin_config_"+String.format(Locale.US,"%04d-%02d-%02d",applyY,applyM+1,applyD),listOf(adminDays,enDigits(workStart),enDigits(workEnd),if(alarmEnabled && validClock(alarmTime))"1" else "0",enDigits(alarmTime)).joinToString("~"))
- if(mode=="شیفتی" && stages.isNotEmpty() && ay>=1403 && am in 0..11 && ad in 1..31) editor.putString("cycle_"+String.format(Locale.US,"%04d-%02d-%02d",applyY,applyM+1,applyD),ay.toString()+","+ (am+1)+","+ad+"|"+(stages.drop(anchorStageIndex.coerceIn(0,stages.lastIndex))+stages.take(anchorStageIndex.coerceIn(0,stages.lastIndex))).joinToString(";"){"${it.name.replace(","," ")},${it.days},${enDigits(it.startTime)},${enDigits(it.endTime)},${if(it.alarmEnabled)"1" else "0"},${enDigits(it.alarmTime)},${it.colorHex},${it.subtitle.replace(","," ").replace(";"," ")}"})
+ if(mode=="اداری") editor.putString("admin_config_"+String.format(Locale.US,"%04d-%02d-%02d",effectiveY,effectiveM+1,effectiveD),listOf(adminDays,enDigits(workStart),enDigits(workEnd),if(alarmEnabled && validClock(alarmTime))"1" else "0",enDigits(alarmTime)).joinToString("~"))
+ if(mode=="شیفتی" && stages.isNotEmpty() && ay>=1403 && am in 0..11 && ad in 1..31) editor.putString("cycle_"+String.format(Locale.US,"%04d-%02d-%02d",effectiveY,effectiveM+1,effectiveD),ay.toString()+","+ (am+1)+","+ad+"|"+(stages.drop(anchorStageIndex.coerceIn(0,stages.lastIndex))+stages.take(anchorStageIndex.coerceIn(0,stages.lastIndex))).joinToString(";"){"${it.name.replace(","," ")},${it.days},${enDigits(it.startTime)},${enDigits(it.endTime)},${if(it.alarmEnabled)"1" else "0"},${enDigits(it.alarmTime)},${it.colorHex},${it.subtitle.replace(","," ").replace(";"," ")}"})
  if(ay>=1403 && am in 0..11 && ad in 1..31) editor.putInt("ay",ay).putInt("am",am).putInt("ad",ad)
  editor.putString("stages",stages.joinToString(";") { "${it.name.replace(","," ")},${it.days},${enDigits(it.startTime)},${enDigits(it.endTime)},${if(it.alarmEnabled)"1" else "0"},${enDigits(it.alarmTime)},${it.colorHex},${it.subtitle.replace(","," ").replace(";"," ")}" })
  .putString("alarm_time",enDigits(alarmTime)).putBoolean("alarm_enabled",mode=="اداری" && alarmEnabled && validClock(alarmTime))
