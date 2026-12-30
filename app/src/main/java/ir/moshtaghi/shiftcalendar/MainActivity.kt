@@ -197,6 +197,7 @@ private fun SettingsTile(title:String,subtitle:String,onClick:()->Unit){
  }
  var adminDays by remember{mutableStateOf(prefs.getString("admin_days","")?:"")}
  var adminHolidays by remember{mutableStateOf(prefs.getString("admin_holidays","")?:"")}
+ var weeklyOffDays by remember{mutableStateOf((prefs.getString("weekly_off_days","")?:"").split(",").filter{it.isNotBlank()})}
  var holidayYear by remember{mutableIntStateOf(t.first)}
  var holidayMonth by remember{mutableIntStateOf(t.second+1)}
  var holidayDay by remember{mutableIntStateOf(t.third)}
@@ -303,10 +304,11 @@ private fun SettingsTile(title:String,subtitle:String,onClick:()->Unit){
     val officialHoliday=isIranOfficialHoliday(year,month,d)
     val weeklyOff=dayMode=="اداری" && !dayAdminDays.split(",").map{it.trim()}.contains(weekdayName)
      val organizationHoliday=data.substringBefore("|")=="تعطیلی سازمانی"
-     val calendarFriday=weekday==Calendar.FRIDAY
-     val holidayMark=officialHoliday || organizationHoliday || calendarFriday
+     val selectedWeeklyOff=weekdayName in weeklyOffDays
+     val holidayMark=officialHoliday || organizationHoliday || selectedWeeklyOff
      val holiday=holidayMark || weeklyOff
-    val label=if(data.substringBefore("|").isNotBlank())data.substringBefore("|") else if(holiday)"تعطیل" else if(dayMode=="شیفتی")stageInfoAt(year,month,d)?.name.orEmpty() else if(dayMode=="اداری" && dayAdminDays.isNotBlank())"روزکاری" else ""
+    val exceptionLabel=data.substringBefore("|")
+    val label=if(dayMode=="شیفتی")stageInfoAt(year,month,d)?.name.orEmpty() else if(dayMode=="اداری" && weekdayName in dayAdminDays.split(",").map{it.trim()})"روزکاری" else ""
     val current=year==t.first&&month==t.second&&d==t.third
     val stageColor=stageInfoAt(year,month,d)?.colorHex?.let{runCatching{Color(android.graphics.Color.parseColor(it))}.getOrNull()}?:Color(0xFFF0F4F7)
     Card(Modifier.padding(3.dp).height(78.dp).fillMaxWidth().clickable{
@@ -321,14 +323,16 @@ private fun SettingsTile(title:String,subtitle:String,onClick:()->Unit){
      dayAlarmMode=parts.getOrNull(4)?.takeIf{it in listOf("پیش‌فرض","روشن","خاموش")} ?: "پیش‌فرض"
      dayAlarmTime=parts.getOrNull(5).orEmpty()
     },shape=RoundedCornerShape(3.dp),colors=CardDefaults.cardColors(containerColor=if(dayMode=="شیفتی")stageColor else if(holidayMark)Color(0xFFFFEEEE)else Color(0xFFF0F4F7)),border=if(data.isNotBlank())BorderStroke(1.dp,Color.Red)else null){
-     Column(Modifier.fillMaxSize().padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
-      Box(Modifier.size(30.dp).then(if(current)Modifier.border(1.5.dp,MaterialTheme.colorScheme.primary,CircleShape)else Modifier),contentAlignment=Alignment.Center){
-       Text(fa(d),fontWeight=if(current)FontWeight.ExtraBold else FontWeight.Medium,color=if(holidayMark)Color.Red else Color.Black)
+     Box(Modifier.fillMaxSize().padding(4.dp)){
+      if(personalEvents.any{it.day.coerceAtMost(count)==d && (!it.completed || year<t.first || (year==t.first && (month<t.second || (month==t.second && d<=t.third)))) && (it.kind=="ماهانه" || ((it.kind=="سالانه" || it.kind=="یک‌بار") && it.month==month+1 && (it.kind!="یک‌بار" || it.year==year)))}) Text("●",Modifier.align(Alignment.TopStart),color=Color(0xFF1976D2),style=MaterialTheme.typography.titleSmall)
+      Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+       Box(Modifier.size(30.dp).then(if(current)Modifier.border(1.5.dp,MaterialTheme.colorScheme.primary,CircleShape)else Modifier),contentAlignment=Alignment.Center){
+        Text(fa(d),fontWeight=if(current)FontWeight.ExtraBold else FontWeight.Medium,color=if(holidayMark)Color.Red else Color.Black)
+       }
+       if(label.isNotBlank()) Text(label,style=MaterialTheme.typography.labelSmall,fontWeight=FontWeight.Medium,maxLines=1)
+       if(exceptionLabel.isNotBlank()) Text(exceptionLabel,style=MaterialTheme.typography.bodySmall,fontWeight=FontWeight.Bold,maxLines=1,color=Color(0xFF9B3A24))
       }
-      if(label.isNotBlank()) Text(label,style=if(data.substringBefore("|").isNotBlank())MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelSmall,fontWeight=if(data.substringBefore("|").isNotBlank())FontWeight.Bold else FontWeight.Normal,maxLines=2)
-      if(dayMode=="شیفتی") stageInfoAt(year,month,d)?.subtitle?.takeIf{it.isNotBlank()}?.let{Text(it,style=MaterialTheme.typography.labelSmall,maxLines=1,color=Color.DarkGray)}
-       if(personalEvents.any{it.day.coerceAtMost(count)==d && (!it.completed || year<t.first || (year==t.first && (month<t.second || (month==t.second && d<=t.third)))) && (it.kind=="ماهانه" || ((it.kind=="سالانه" || it.kind=="یک‌بار") && it.month==month+1 && (it.kind!="یک‌بار" || it.year==year)))}) Text("●",color=Color(0xFF1976D2),style=MaterialTheme.typography.labelSmall)
-      if(data.isNotBlank())Text("●",color=Color(0xFFB36B36))
+      if(data.isNotBlank()) Text("●",Modifier.align(Alignment.BottomStart),color=Color(0xFFB36B36),style=MaterialTheme.typography.labelSmall)
      }
     }
    }}
@@ -467,7 +471,7 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
  val selectedAdminDays=selectedAdminConfig.getOrNull(0).orEmpty().split(",").map{it.trim()}
  val selectedWeekday=when(pc(year,month,selected).get(Calendar.DAY_OF_WEEK)){Calendar.SUNDAY->"یکشنبه";Calendar.MONDAY->"دوشنبه";Calendar.TUESDAY->"سه‌شنبه";Calendar.WEDNESDAY->"چهارشنبه";Calendar.THURSDAY->"پنجشنبه";Calendar.FRIDAY->"جمعه";else->"شنبه"}
  val selectedDateKey=String.format(Locale.US,"%04d-%02d-%02d",year,month+1,selected)
- val selectedHoliday=adminHolidays.split(",").map{enDigits(it.trim())}.contains(selectedDateKey) || (selectedMode=="اداری" && selectedWeekday !in selectedAdminDays)
+ val selectedHoliday=adminHolidays.split(",").map{enDigits(it.trim())}.contains(selectedDateKey) || (selectedMode=="اداری" && selectedWeekday !in selectedAdminDays) || selectedWeekday in weeklyOffDays
  val defaultStatus=when(selectedMode){"شیفتی"->selectedStage?.name?:"تنظیم‌نشده";"اداری"->if(selectedAdminDays.none{it.isNotBlank()})"تنظیم‌نشده" else if(selectedHoliday)"تعطیل" else "روزکاری";else->"تنظیم‌نشده"}
  Text("وضعیت پیش‌فرض: "+defaultStatus)
  val effectiveStart=dayStart.ifBlank{if(selectedMode=="شیفتی")selectedStage?.startTime.orEmpty() else selectedAdminConfig.getOrNull(1).orEmpty()}
@@ -535,6 +539,11 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="h
   Text("فعال باشد")
  }
  ClockPicker(alarmTime,"ساعت آلارم",{alarmTime=it})
+ }
+ Text("تعطیلی هفتگی برای نمایش تقویم و برنامه‌ریزی اضافه‌کاری")
+ val weekdaysForOff=listOf("شنبه","یکشنبه","دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه")
+ Row(horizontalArrangement=Arrangement.spacedBy(4.dp),modifier=Modifier.fillMaxWidth()){
+  weekdaysForOff.forEach{day->FilterChip(selected=day in weeklyOffDays,onClick={weeklyOffDays=if(day in weeklyOffDays)weeklyOffDays-day else weeklyOffDays+day},label={Text(day.take(1))})}
  }
  if(mode=="اداری"){
   Text("روزهای کاری هفته")
@@ -641,6 +650,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="h
  editor.putString("stages",stages.joinToString(";") { "${it.name.replace(","," ")},${it.days},${enDigits(it.startTime)},${enDigits(it.endTime)},${if(it.alarmEnabled)"1" else "0"},${enDigits(it.alarmTime)},${it.colorHex},${it.subtitle.replace(","," ").replace(";"," ")}" })
  .putString("alarm_time",enDigits(alarmTime)).putBoolean("alarm_enabled",mode=="اداری" && alarmEnabled && validClock(alarmTime))
  .putString("work_start",enDigits(workStart)).putString("work_end",enDigits(workEnd))
+ .putString("weekly_off_days",weeklyOffDays.joinToString(","))
  .putString("coworkers",coworkerNames).putString("member_plans",memberPlansText).putInt("member_ay",if(memberAnchorValid)parsedMemberAy else 0).putInt("member_am",if(memberAnchorValid)parsedMemberAm else -1).putInt("member_ad",if(memberAnchorValid)parsedMemberAd else 0).putString("admin_days",adminDays).putString("admin_holidays",adminHolidays).apply()
  val wantsAlarm=(mode=="اداری" && alarmEnabled) || (mode=="شیفتی" && stages.any{it.alarmEnabled}) || prefs.all.any{(key,value)->key.startsWith("day_") && (value as? String)?.split("|")?.let{it.getOrNull(4)=="روشن"}==true}
  if(wantsAlarm) runCatching { requestExactAlarmAccess(context) }
