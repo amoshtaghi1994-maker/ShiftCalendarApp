@@ -124,6 +124,7 @@ private fun SettingsTile(title:String,subtitle:String,onClick:()->Unit){
  var year by remember{mutableIntStateOf(t.first)}
  var month by remember{mutableIntStateOf(t.second)}
  var yearView by remember{mutableStateOf(false)}
+ var showMonthPicker by remember{mutableStateOf(false)}
  var mode by remember{mutableStateOf(prefs.getString("mode","")?:"")}
  var stages by remember{mutableStateOf<List<Stage>>(prefs.getString("stages",null)?.split(";")?.mapNotNull { item -> val p=item.split(","); if(p.size>=2 && p[1].toIntOrNull()!=null) Stage(p[0],p[1].toInt().coerceAtLeast(1),p.getOrNull(2).orEmpty(),p.getOrNull(3).orEmpty(),p.getOrNull(4)=="1",p.getOrNull(5).orEmpty(),p.getOrNull(6)?: "#F0F4F7",p.getOrNull(7).orEmpty()) else null } ?: listOf(Stage("",1)))}
  var ay by remember{mutableIntStateOf(prefs.getInt("ay",0))}
