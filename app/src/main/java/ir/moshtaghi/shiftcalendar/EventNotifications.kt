@@ -34,6 +34,7 @@ object EventNotifications {
             if (p.size < 5) return@forEachIndexed
             val title = p[0]
             val kind = p[1]
+            val year = p[2].toIntOrNull() ?: 0
             val month = p[3].toIntOrNull() ?: return@forEachIndexed
             val day = p[4].toIntOrNull() ?: return@forEachIndexed
             val enabled = p.getOrNull(5) == "1"
@@ -41,9 +42,9 @@ object EventNotifications {
             val time = p.getOrNull(7) ?: "09:00"
             if (!enabled || offsets.isEmpty() || day !in 1..31) return@forEachIndexed
             offsets.forEach { offset ->
-                val id = ((eventIndex.toString() + "|" + title + "|" + kind + "|" + month + "|" + day + "|" + offset).hashCode() and 0x7fffffff).coerceAtLeast(1)
+                val id = ((eventIndex.toString() + "|" + title + "|" + kind + "|" + year + "|" + month + "|" + day + "|" + offset).hashCode() and 0x7fffffff).coerceAtLeast(1)
                 newIds.add(id)
-                scheduleNext(context, id, title, kind, month, day, offset, time)
+                scheduleNext(context, id, title, kind, year, month, day, offset, time)
             }
         }
         prefs.edit().putString(IDS_KEY, newIds.distinct().joinToString(",")).apply()
@@ -51,7 +52,7 @@ object EventNotifications {
 
     private fun enDigits(value:String)=value.map{if(it in '۰'..'۹') ('0'.code+(it.code-'۰'.code)).toChar() else it}.joinToString("")
 
-    private fun nextTime(kind: String, month: Int, day: Int, offset: Int, time: String): Long? {
+    private fun nextTime(kind: String, year: Int, month: Int, day: Int, offset: Int, time: String): Long? {
         val parts = enDigits(time).split(":")
         val hour = parts.getOrNull(0)?.toIntOrNull()?.takeIf { it in 0..23 } ?: 9
         val minute = parts.getOrNull(1)?.toIntOrNull()?.takeIf { it in 0..59 } ?: 0
@@ -59,7 +60,7 @@ object EventNotifications {
         val current = PersianCalendar(Locale("fa", "IR"))
         val startYear = current.get(Calendar.YEAR)
         val startMonth = current.get(Calendar.MONTH)
-        val count = if (kind == "ماهانه") 36 else 4
+        val count = when(kind) { "ماهانه" -> 36; "یک‌بار" -> 1; else -> 4 }
         for (i in 0 until count) {
             val y: Int
             val m: Int
@@ -67,6 +68,9 @@ object EventNotifications {
                 val total = startYear * 12 + startMonth + i
                 y = total / 12
                 m = total % 12
+            } else if (kind == "یک‌بار") {
+                y = year
+                m = month - 1
             } else {
                 y = startYear + i
                 m = month - 1
@@ -91,11 +95,11 @@ object EventNotifications {
         return null
     }
 
-    fun scheduleNext(context: Context, id: Int, title: String, kind: String, month: Int, day: Int, offset: Int, time: String) {
-        val at = nextTime(kind, month, day, offset, time) ?: return
+    fun scheduleNext(context: Context, id: Int, title: String, kind: String, year: Int, month: Int, day: Int, offset: Int, time: String) {
+        val at = nextTime(kind, year, month, day, offset, time) ?: return
         val intent = Intent(context, EventReminderReceiver::class.java).setAction(ACTION)
             .putExtra("id", id).putExtra("title", title).putExtra("kind", kind)
-            .putExtra("month", month).putExtra("day", day).putExtra("offset", offset).putExtra("time", time)
+            .putExtra("year", year).putExtra("month", month).putExtra("day", day).putExtra("offset", offset).putExtra("time", time)
         val pi = PendingIntent.getBroadcast(context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         try {
@@ -128,11 +132,12 @@ class EventReminderReceiver : BroadcastReceiver() {
         val id = intent.getIntExtra("id", 0)
         val title = intent.getStringExtra("title") ?: return
         val kind = intent.getStringExtra("kind") ?: return
+        val year = intent.getIntExtra("year", 0)
         val month = intent.getIntExtra("month", 0)
         val day = intent.getIntExtra("day", 0)
         val offset = intent.getIntExtra("offset", 0)
         val time = intent.getStringExtra("time") ?: "09:00"
         EventNotifications.show(context, id, title, offset)
-        EventNotifications.scheduleNext(context, id, title, kind, month, day, offset, time)
+        EventNotifications.scheduleNext(context, id, title, kind, year, month, day, offset, time)
     }
 }
