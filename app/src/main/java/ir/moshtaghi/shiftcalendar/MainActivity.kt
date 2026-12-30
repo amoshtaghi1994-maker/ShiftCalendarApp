@@ -119,6 +119,7 @@ class MainActivity:ComponentActivity(){
  var newName by remember{mutableStateOf("")}
  var newDays by remember{mutableStateOf("")}
  var expandedStageIndex by remember{mutableIntStateOf(-1)}
+ var anchorStageIndex by remember{mutableIntStateOf(0)}
  var deleteStageIndex by remember{mutableIntStateOf(-1)}
  var alarmEnabled by remember{mutableStateOf(prefs.getBoolean("alarm_enabled",false))}
  var alarmTime by remember{mutableStateOf(prefs.getString("alarm_time","")?:"")}
@@ -470,6 +471,10 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
   TextButton(onClick={stages=stages+Stage("",1);expandedStageIndex=stages.lastIndex}){Text("+ افزودن شیفت")}
   Text("تاریخ شروع برنامه")
   Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){OutlinedTextField(anchorYearInput,{anchorYearInput=it.filter{c->c.isDigit()};ay=enDigits(anchorYearInput).toIntOrNull()?:0},Modifier.weight(1f),label={Text("سال")});OutlinedTextField(anchorMonthInput,{anchorMonthInput=it.filter{c->c.isDigit()};am=(enDigits(anchorMonthInput).toIntOrNull()?.minus(1)?:-1).coerceIn(-1,11)},Modifier.weight(1f),label={Text("ماه")});OutlinedTextField(anchorDayInput,{anchorDayInput=it.filter{c->c.isDigit()};ad=enDigits(anchorDayInput).toIntOrNull()?:0},Modifier.weight(1f),label={Text("روز")})}
+  Text("شیفت فعال در تاریخ شروع")
+  Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
+   stages.forEachIndexed{i,stage->FilterChip(selected=anchorStageIndex==i,onClick={anchorStageIndex=i},label={Text(stage.name.ifBlank{"شیفت "+fa(i+1)})})}
+  }
  }
   Text("اعمال تغییرات از این تاریخ به بعد (گذشته تغییر نمی‌کند)")
   Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){OutlinedTextField(applyY.toString(),{applyY=(enDigits(it).toIntOrNull()?:applyY).coerceIn(1403,1433)},Modifier.weight(1f),label={Text("سال اعمال")});OutlinedTextField((applyM+1).toString(),{applyM=((enDigits(it).toIntOrNull()?:applyM+1)-1).coerceIn(0,11)},Modifier.weight(1f),label={Text("ماه اعمال")});OutlinedTextField(applyD.toString(),{applyD=(enDigits(it).toIntOrNull()?:applyD).coerceIn(1,31)},Modifier.weight(1f),label={Text("روز اعمال")})}
@@ -495,7 +500,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
  editor.putString("mode_date_"+String.format(Locale.US,"%04d-%02d-%02d",applyY,applyM+1,applyD),mode)
  editor.putString("mode",mode)
  if(mode=="اداری") editor.putString("admin_config_"+String.format(Locale.US,"%04d-%02d-%02d",applyY,applyM+1,applyD),listOf(adminDays,enDigits(workStart),enDigits(workEnd),if(alarmEnabled && validClock(alarmTime))"1" else "0",enDigits(alarmTime)).joinToString("~"))
- if(mode=="شیفتی" && stages.isNotEmpty() && ay>=1403 && am in 0..11 && ad in 1..31) editor.putString("cycle_"+String.format(Locale.US,"%04d-%02d-%02d",applyY,applyM+1,applyD),ay.toString()+","+ (am+1)+","+ad+"|"+stages.joinToString(";"){"${it.name.replace(","," ")},${it.days},${enDigits(it.startTime)},${enDigits(it.endTime)},${if(it.alarmEnabled)"1" else "0"},${enDigits(it.alarmTime)},${it.colorHex},${it.subtitle.replace(","," ").replace(";"," ")}"})
+ if(mode=="شیفتی" && stages.isNotEmpty() && ay>=1403 && am in 0..11 && ad in 1..31) editor.putString("cycle_"+String.format(Locale.US,"%04d-%02d-%02d",applyY,applyM+1,applyD),ay.toString()+","+ (am+1)+","+ad+"|"+(stages.drop(anchorStageIndex.coerceIn(0,stages.lastIndex))+stages.take(anchorStageIndex.coerceIn(0,stages.lastIndex))).joinToString(";"){"${it.name.replace(","," ")},${it.days},${enDigits(it.startTime)},${enDigits(it.endTime)},${if(it.alarmEnabled)"1" else "0"},${enDigits(it.alarmTime)},${it.colorHex},${it.subtitle.replace(","," ").replace(";"," ")}"})
  if(ay>=1403 && am in 0..11 && ad in 1..31) editor.putInt("ay",ay).putInt("am",am).putInt("ad",ad)
  editor.putString("stages",stages.joinToString(";") { "${it.name.replace(","," ")},${it.days},${enDigits(it.startTime)},${enDigits(it.endTime)},${if(it.alarmEnabled)"1" else "0"},${enDigits(it.alarmTime)},${it.colorHex},${it.subtitle.replace(","," ").replace(";"," ")}" })
  .putString("alarm_time",enDigits(alarmTime)).putBoolean("alarm_enabled",mode=="اداری" && alarmEnabled && validClock(alarmTime))
