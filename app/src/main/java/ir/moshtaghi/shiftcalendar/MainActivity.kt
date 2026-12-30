@@ -608,8 +608,8 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="h
  android.widget.Toast.makeText(context,"ساعت شروع و پایان هر مرحله کاری را وارد کن؛ در صورت فعال بودن آلارم، ساعت آن را هم بنویس.",android.widget.Toast.LENGTH_LONG).show()
  return@TextButton
  }
- if(mode=="اداری" && (!validClock(workStart) || !validClock(workEnd))){
- android.widget.Toast.makeText(context,"ساعت شروع و پایان کار اداری را وارد کن.",android.widget.Toast.LENGTH_LONG).show()
+ if(mode=="اداری" && ((workStart.isNotBlank() && !validClock(workStart)) || (workEnd.isNotBlank() && !validClock(workEnd)))){
+ android.widget.Toast.makeText(context,"قالب ساعت شروع یا پایان معتبر نیست.",android.widget.Toast.LENGTH_LONG).show()
  return@TextButton
  }
  if(mode=="اداری" && adminDays.isBlank()){
