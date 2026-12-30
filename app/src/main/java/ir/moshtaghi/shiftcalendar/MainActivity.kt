@@ -446,7 +446,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
      TextButton(onClick={expandedStageIndex=if(expandedStageIndex==i)-1 else i}){Text("⚙")}
      TextButton(onClick={if(stages.size>1)deleteStageIndex=i}){Text("−")}
     }
-    if(expandedStageIndex==i && s.name!="استراحت"){
+    if(expandedStageIndex==i){
      Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){
       OutlinedTextField(s.startTime,{v->stages=stages.toMutableList().also{it[i]=it[i].copy(startTime=v)}},Modifier.weight(1f),label={Text("شروع (HH:mm)")},singleLine=true)
       OutlinedTextField(s.endTime,{v->stages=stages.toMutableList().also{it[i]=it[i].copy(endTime=v)}},Modifier.weight(1f),label={Text("پایان (HH:mm)")},singleLine=true)
@@ -456,7 +456,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
       Text("آلارم این مرحله")
       if(s.alarmEnabled) OutlinedTextField(s.alarmTime,{v->stages=stages.toMutableList().also{it[i]=it[i].copy(alarmTime=v)}},Modifier.weight(1f),label={Text("زمان آلارم")},singleLine=true)
      }
-    }else Text("استراحت: بدون ساعت کاری و آلارم")
+    }
     OutlinedTextField(s.subtitle,{v->stages=stages.toMutableList().also{it[i]=it[i].copy(subtitle=v)}},Modifier.fillMaxWidth(),label={Text("توضیح کوتاه (اختیاری)")},singleLine=true)
     Text("رنگ کاشی")
     Row(horizontalArrangement=Arrangement.spacedBy(7.dp)){
