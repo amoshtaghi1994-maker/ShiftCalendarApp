@@ -83,8 +83,8 @@ class MainActivity:ComponentActivity(){
 @Composable
 private fun NumberPicker(value:Int?, range:IntRange, label:String, onSelected:(Int)->Unit, modifier:Modifier=Modifier){
  var expanded by remember{mutableStateOf(false)}
- Box(modifier){
-  OutlinedButton(onClick={expanded=true},modifier=Modifier.fillMaxWidth().height(68.dp),shape=RoundedCornerShape(4.dp),contentPadding=PaddingValues(horizontal=8.dp,vertical=5.dp)){
+ Box(modifier.height(68.dp)){
+  OutlinedButton(onClick={expanded=true},modifier=Modifier.fillMaxWidth().height(68.dp).defaultMinSize(minHeight=68.dp),shape=RoundedCornerShape(4.dp),contentPadding=PaddingValues(horizontal=8.dp,vertical=5.dp)){
    Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(3.dp)){
     Text(label,style=MaterialTheme.typography.labelSmall,maxLines=1,softWrap=false)
     Text(value?.let{fa(it)}.orEmpty(),fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium,maxLines=1,softWrap=false)
@@ -628,7 +628,7 @@ if(showSettings) Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.
    Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
     CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Rtl){
     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()){
-     OutlinedTextField(s.name,{v->stages=stages.toMutableList().also{it[i]=it[i].copy(name=v.replace(","," ").replace(";"," "))}},Modifier.weight(2f).height(68.dp),label={Text("نام شیفت",maxLines=1,softWrap=false,modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.Center)},singleLine=true)
+     OutlinedTextField(s.name,{v->stages=stages.toMutableList().also{it[i]=it[i].copy(name=v.replace(","," ").replace(";"," "))}},Modifier.weight(2f).height(68.dp).defaultMinSize(minHeight=68.dp),label={Text("نام شیفت",maxLines=1,softWrap=false,modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.Center)},singleLine=true)
      NumberPicker(s.days.coerceIn(1,365),1..365,"روز",{n->stages=stages.toMutableList().also{it[i]=it[i].copy(days=n)}},Modifier.weight(1f).height(68.dp))
      IconButton(onClick={expandedStageIndex=if(expandedStageIndex==i)-1 else i},modifier=Modifier.size(44.dp)){Icon(Icons.Outlined.Settings,contentDescription="تنظیمات شیفت",modifier=Modifier.size(22.dp))}
      TextButton(onClick={if(stages.size>1)deleteStageIndex=i},modifier=Modifier.size(44.dp)){Text("×",color=Color.Red,style=MaterialTheme.typography.titleMedium)}
