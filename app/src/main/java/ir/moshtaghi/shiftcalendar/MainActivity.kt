@@ -589,7 +589,7 @@ Text("تعطیلات رسمی و سازمانی")
  }
   if(mode=="اداری"){
    Text("اعمال تغییرات از این تاریخ به بعد (گذشته تغییر نمی‌کند)")
-   Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){NumberPicker(applyY,1403..1433,"سال اعمال",{applyY=it},Modifier.weight(1f));NumberPicker(applyM+1,1..12,"ماه اعمال",{applyM=it-1},Modifier.weight(1f));NumberPicker(applyD,1..31,"روز اعمال",{applyD=it},Modifier.weight(1f))}
+   Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){NumberPicker(applyY,1403..1433,"سال اعمال",{applyY=it;applyD=applyD.coerceAtMost(pc(it,applyM,1).getActualMaximum(Calendar.DAY_OF_MONTH))},Modifier.weight(1f));NumberPicker(applyM+1,1..12,"ماه اعمال",{applyM=it-1;applyD=applyD.coerceAtMost(pc(applyY,it-1,1).getActualMaximum(Calendar.DAY_OF_MONTH))},Modifier.weight(1f));NumberPicker(applyD.coerceIn(1,pc(applyY,applyM,1).getActualMaximum(Calendar.DAY_OF_MONTH)),1..pc(applyY,applyM,1).getActualMaximum(Calendar.DAY_OF_MONTH),"روز اعمال",{applyD=it},Modifier.weight(1f))}
   }
 }}},confirmButton={if(settingsPage=="work")TextButton(onClick={
  if(mode=="شیفتی" && (stages.isEmpty() || ay !in 1403..1433 || am !in 0..11 || ad !in 1..31)){
@@ -623,9 +623,9 @@ Text("تعطیلات رسمی و سازمانی")
  .putString("work_start",enDigits(workStart)).putString("work_end",enDigits(workEnd))
  .putString("coworkers",coworkerNames).putString("member_plans",memberPlansText).putInt("member_ay",if(memberAnchorValid)parsedMemberAy else 0).putInt("member_am",if(memberAnchorValid)parsedMemberAm else -1).putInt("member_ad",if(memberAnchorValid)parsedMemberAd else 0).putString("admin_days",adminDays).putString("admin_holidays",adminHolidays).apply()
  val wantsAlarm=(mode=="اداری" && alarmEnabled) || (mode=="شیفتی" && stages.any{it.alarmEnabled}) || prefs.all.any{(key,value)->key.startsWith("day_") && (value as? String)?.split("|")?.let{it.getOrNull(4)=="روشن"}==true}
- if(wantsAlarm) requestExactAlarmAccess(context)
+ if(wantsAlarm) runCatching { requestExactAlarmAccess(context) }
  if(wantsAlarm && android.os.Build.VERSION.SDK_INT>=33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED && context is Activity) ActivityCompat.requestPermissions(context,arrayOf(Manifest.permission.POST_NOTIFICATIONS),993)
- WorkAlarm.scheduleNext(context)
+ runCatching { WorkAlarm.scheduleNext(context) }
  editor.putBoolean("onboarding_complete",true).apply()
  showModeChoice=false
  showSettings=false
