@@ -121,6 +121,8 @@ class MainActivity:ComponentActivity(){
  var expandedStageIndex by remember{mutableIntStateOf(-1)}
  var anchorStageIndex by remember{mutableIntStateOf(0)}
  var deleteStageIndex by remember{mutableIntStateOf(-1)}
+ var completeEventIndex by remember{mutableIntStateOf(-1)}
+ var deleteEventIndex by remember{mutableIntStateOf(-1)}
  var alarmEnabled by remember{mutableStateOf(prefs.getBoolean("alarm_enabled",false))}
  var alarmTime by remember{mutableStateOf(prefs.getString("alarm_time","")?:"")}
  var alarmPauseDays by remember{mutableStateOf("")}
@@ -284,6 +286,28 @@ if(deleteStageIndex>=0) AlertDialog(
  confirmButton={TextButton(onClick={if(stages.size>1)stages=stages.toMutableList().also{it.removeAt(deleteStageIndex)};expandedStageIndex=-1;deleteStageIndex=-1}){Text("تأیید")}},
  dismissButton={TextButton(onClick={deleteStageIndex=-1}){Text("انصراف")}}
 )
+if(completeEventIndex>=0 && completeEventIndex in personalEvents.indices) AlertDialog(
+ onDismissRequest={completeEventIndex=-1},
+ title={Text("اتمام رویداد؟")},
+ text={Text("تکرارهای آینده متوقف شوند؟ سوابق قبلی باقی می‌مانند.")},
+ confirmButton={TextButton(onClick={
+  val updated=personalEvents.toMutableList().also{it[completeEventIndex]=it[completeEventIndex].copy(completed=true)}
+  prefs.edit().putString("personal_events",updated.joinToString(";"){listOf(it.title,it.kind,it.year.toString(),it.month.toString(),it.day.toString(),if(it.notify)"1" else "0",it.offsets,it.time,if(it.completed)"1" else "0").joinToString("~")}).apply()
+  refresh++;completeEventIndex=-1
+ }){Text("تأیید")}},
+ dismissButton={TextButton(onClick={completeEventIndex=-1}){Text("انصراف")}}
+)
+if(deleteEventIndex>=0 && deleteEventIndex in personalEvents.indices) AlertDialog(
+ onDismissRequest={deleteEventIndex=-1},
+ title={Text("حذف رویداد؟")},
+ text={Text("این رویداد و یادآوری‌های آن حذف شوند؟")},
+ confirmButton={TextButton(onClick={
+  val updated=personalEvents.toMutableList().also{it.removeAt(deleteEventIndex)}
+  prefs.edit().putString("personal_events",updated.joinToString(";"){listOf(it.title,it.kind,it.year.toString(),it.month.toString(),it.day.toString(),if(it.notify)"1" else "0",it.offsets,it.time,if(it.completed)"1" else "0").joinToString("~")}).apply()
+  refresh++;deleteEventIndex=-1
+ }){Text("تأیید")}},
+ dismissButton={TextButton(onClick={deleteEventIndex=-1}){Text("انصراف")}}
+)
 if(showEvents) AlertDialog(
  onDismissRequest={showEvents=false},
  title={Text("مناسبت‌های شخصی")},
@@ -343,15 +367,8 @@ if(showEvents) AlertDialog(
      eventReminder0=item.offsets.split(",").contains("0")
      eventReminderTime=item.time
     }){Text("ویرایش")}
-    if(item.kind!="یک‌بار" && !item.completed) TextButton(onClick={
-     val updated=personalEvents.toMutableList().also{it[index]=it[index].copy(completed=true)}
-     prefs.edit().putString("personal_events",updated.joinToString(";"){listOf(it.title,it.kind,it.year.toString(),it.month.toString(),it.day.toString(),if(it.notify)"1" else "0",it.offsets,it.time,if(it.completed)"1" else "0").joinToString("~")}).apply()
-     refresh++
-    }){Text("اتمام")}
-    TextButton(onClick={
-     val updated=personalEvents.toMutableList().also{it.removeAt(index)}
-     prefs.edit().putString("personal_events",updated.joinToString(";"){listOf(it.title,it.kind,it.year.toString(),it.month.toString(),it.day.toString(),if(it.notify)"1" else "0",it.offsets,it.time).joinToString("~")}).apply();refresh++
-    }){Text("حذف")}
+    if(item.kind!="یک‌بار" && !item.completed) TextButton(onClick={completeEventIndex=index}){Text("اتمام")}
+    TextButton(onClick={deleteEventIndex=index}){Text("حذف")}
    }
   }
  }},
