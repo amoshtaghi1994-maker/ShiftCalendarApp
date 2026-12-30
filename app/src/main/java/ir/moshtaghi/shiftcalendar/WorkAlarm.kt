@@ -126,7 +126,7 @@ object WorkAlarm {
                 else -> "جمعه"
             }
             val dateKey=String.format(Locale.US,"%04d-%02d-%02d",y,m+1,d)
-            val officialHoliday=(prefs.getString("admin_holidays","") ?: "").split(",").map{enDigits(it.trim())}.contains(dateKey)
+            val officialHoliday=isIranOfficialHoliday(y,m,d)
             val dayData=prefs.getString("day_${y}_${m+1}_${d}","") ?: ""
             val organizationHoliday=dayData.substringBefore("|")=="تعطیلی سازمانی"
             // Admin alarms are restricted to selected workdays, even when a day override exists.
@@ -166,7 +166,7 @@ object WorkAlarm {
                     else -> "جمعه"
                 }
                 val key=String.format(Locale.US,"%04d-%02d-%02d",date[0],date[1],date[2])
-                val official=(prefs.getString("admin_holidays","") ?: "").split(",").map{enDigits(it.trim())}.contains(key)
+                val official=isIranOfficialHoliday(date[0],date[1]-1,date[2])
                 if(weekday !in selectedDays || official || parts.firstOrNull()=="تعطیلی سازمانی") return@mapNotNull null
             }
             val time=parts.getOrNull(5).orEmpty()
