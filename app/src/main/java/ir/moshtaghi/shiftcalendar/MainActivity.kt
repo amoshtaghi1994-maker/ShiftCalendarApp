@@ -82,7 +82,7 @@ private fun NumberPicker(value:Int?, range:IntRange, label:String, onSelected:(I
   OutlinedButton(onClick={expanded=true},modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(3.dp),contentPadding=PaddingValues(horizontal=3.dp,vertical=5.dp)){
    Column(horizontalAlignment=Alignment.CenterHorizontally){
     Text(label,style=MaterialTheme.typography.labelSmall,maxLines=1,softWrap=false)
-    Text(value?.let{fa(it.toString())}.orEmpty(),fontWeight=FontWeight.Bold,maxLines=1)
+    Text(value?.let{fa(it)}.orEmpty(),fontWeight=FontWeight.Bold,maxLines=1)
    }
   }
   DropdownMenu(expanded=expanded,onDismissRequest={expanded=false},modifier=Modifier.heightIn(max=320.dp)){
