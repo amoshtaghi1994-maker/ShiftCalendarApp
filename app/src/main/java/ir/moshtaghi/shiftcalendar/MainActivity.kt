@@ -83,7 +83,7 @@ class MainActivity:ComponentActivity(){
 private fun NumberPicker(value:Int?, range:IntRange, label:String, onSelected:(Int)->Unit, modifier:Modifier=Modifier){
  var expanded by remember{mutableStateOf(false)}
  Box(modifier){
-  OutlinedButton(onClick={expanded=true},modifier=Modifier.fillMaxWidth().height(64.dp),shape=RoundedCornerShape(4.dp),contentPadding=PaddingValues(horizontal=8.dp,vertical=5.dp)){
+  OutlinedButton(onClick={expanded=true},modifier=Modifier.fillMaxWidth().height(68.dp),shape=RoundedCornerShape(4.dp),contentPadding=PaddingValues(horizontal=8.dp,vertical=5.dp)){
    Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(3.dp)){
     Text(label,style=MaterialTheme.typography.labelSmall,maxLines=1,softWrap=false)
     Text(value?.let{fa(it)}.orEmpty(),fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium,maxLines=1,softWrap=false)
