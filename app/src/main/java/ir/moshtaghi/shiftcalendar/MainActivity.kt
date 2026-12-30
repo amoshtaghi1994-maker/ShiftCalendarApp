@@ -632,7 +632,7 @@ Text("تعطیلات رسمی و سازمانی")
  showModeChoice=false
  showSettings=false
  settingsPage="home"
-}){Text("ذخیره")}} else TextButton(onClick={showSettings=false;settingsPage="home"}){Text("بستن")}})
+}){Text("ذخیره")} else TextButton(onClick={showSettings=false;settingsPage="home"}){Text("بستن")}})
 }
 }
 }
