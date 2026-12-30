@@ -266,7 +266,7 @@ class MainActivity:ComponentActivity(){
       Text(fa(d),fontWeight=if(current)FontWeight.ExtraBold else FontWeight.Medium,color=if(holiday)Color.Red else Color.Black)
       if(label.isNotBlank()) Text(label,style=if(data.substringBefore("|").isNotBlank())MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelSmall,fontWeight=if(data.substringBefore("|").isNotBlank())FontWeight.Bold else FontWeight.Normal,maxLines=2)
       if(dayMode=="شیفتی") stageInfoAt(year,month,d)?.subtitle?.takeIf{it.isNotBlank()}?.let{Text(it,style=MaterialTheme.typography.labelSmall,maxLines=1,color=Color.DarkGray)}
-       if(personalEvents.any{it.day.coerceAtMost(count)==d && (it.kind=="ماهانه" || (it.kind=="سالانه" && it.month==month+1))}) Text("●",color=Color(0xFF1976D2),style=MaterialTheme.typography.labelSmall)
+       if(personalEvents.any{it.day.coerceAtMost(count)==d && (it.kind=="ماهانه" || ((it.kind=="سالانه" || it.kind=="یک‌بار") && it.month==month+1 && (it.kind!="یک‌بار" || it.year==year)))}) Text("●",color=Color(0xFF1976D2),style=MaterialTheme.typography.labelSmall)
       if(data.isNotBlank())Text("●",color=Color(0xFFB36B36))
      }
     }
@@ -291,10 +291,12 @@ if(showEvents) AlertDialog(
   Text("مناسبت سالانه مثل تولد و سالگرد ازدواج یا ماهانه مثل سررسید وام و قسط ثبت کن.")
   OutlinedTextField(eventTitle,{eventTitle=it},label={Text("عنوان مناسبت")},singleLine=true)
   Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+   FilterChip(selected=eventKind=="یک‌بار",onClick={eventKind="یک‌بار"},label={Text("یک‌بار")})
    FilterChip(selected=eventKind=="سالانه",onClick={eventKind="سالانه"},label={Text("سالانه")})
    FilterChip(selected=eventKind=="ماهانه",onClick={eventKind="ماهانه"},label={Text("ماهانه")})
   }
-  if(eventKind=="سالانه") OutlinedTextField(eventMonth,{eventMonth=it.filter{c->c.isDigit()}},label={Text("ماه (۱ تا ۱۲)")},singleLine=true)
+  if(eventKind!="ماهانه") OutlinedTextField(eventMonth,{eventMonth=it.filter{c->c.isDigit()}},label={Text("ماه (۱ تا ۱۲)")},singleLine=true)
+  if(eventKind=="یک‌بار") OutlinedTextField(eventYear,{eventYear=it.filter{c->c.isDigit()}},label={Text("سال")},singleLine=true)
   OutlinedTextField(eventDay,{eventDay=it.filter{c->c.isDigit()}},label={Text(if(eventKind=="ماهانه")"روز هر ماه" else "روز")},singleLine=true)
   Divider()
   Row(verticalAlignment=Alignment.CenterVertically){Checkbox(checked=eventNotify,onCheckedChange={eventNotify=it});Text("برای این مناسبت نوتیفیکیشن بده")}
@@ -310,12 +312,13 @@ if(showEvents) AlertDialog(
   Button(onClick={
    val d=enDigits(eventDay).toIntOrNull()?:0
    val m=enDigits(eventMonth).toIntOrNull()?:1
-   if(eventTitle.isNotBlank() && d in 1..31 && (eventKind=="ماهانه" || m in 1..12)){
+   val y=enDigits(eventYear).toIntOrNull()?:t.first
+   if(eventTitle.isNotBlank() && d in 1..31 && (eventKind=="ماهانه" || m in 1..12) && (eventKind!="یک‌بار" || y in 1403..1433)){
     val clean=eventTitle.replace("~"," ").replace(";"," ")
     val offsets=listOf(if(eventReminder3)"3" else "",if(eventReminder1)"1" else "",if(eventReminder0)"0" else "").filter{it.isNotBlank()}.joinToString(",")
     val validTime=eventReminderTime.matches(Regex("\\d{2}:\\d{2}")) && (eventReminderTime.substringBefore(":").toIntOrNull()?.let{it in 0..23} == true) && (eventReminderTime.substringAfter(":").toIntOrNull()?.let{it in 0..59} == true)
     if(eventNotify && (offsets.isBlank() || !validTime)) return@Button
-    val item=PersonalEvent(clean,eventKind,0,if(eventKind=="ماهانه")0 else m,d,eventNotify,offsets,if(validTime)enDigits(eventReminderTime) else "09:00")
+    val item=PersonalEvent(clean,eventKind,if(eventKind=="یک‌بار")y else 0,if(eventKind=="ماهانه")0 else m,d,eventNotify,offsets,if(validTime)enDigits(eventReminderTime) else "09:00")
     val updated=if(editingEventIndex in personalEvents.indices) personalEvents.toMutableList().also{it[editingEventIndex]=item} else personalEvents+item
     prefs.edit().putString("personal_events",updated.joinToString(";"){listOf(it.title,it.kind,it.year.toString(),it.month.toString(),it.day.toString(),if(it.notify)"1" else "0",it.offsets,it.time).joinToString("~")}).apply()
     if(eventNotify) requestExactAlarmAccess(context)
@@ -326,12 +329,13 @@ if(showEvents) AlertDialog(
   Divider()
   personalEvents.forEachIndexed{index,item->
    Row(verticalAlignment=Alignment.CenterVertically){
-    Text(item.title+" ـ "+item.kind+" ـ "+(if(item.kind=="ماهانه")"روز "+fa(item.day)+" هر ماه" else fa(item.day)+" "+months[item.month-1]),Modifier.weight(1f),style=MaterialTheme.typography.bodySmall)
+    Text(item.title+" ـ "+item.kind+" ـ "+(if(item.kind=="ماهانه")"روز "+fa(item.day)+" هر ماه" else fa(item.day)+" "+months[item.month-1]+if(item.kind=="یک‌بار")" "+fa(item.year) else ""),Modifier.weight(1f),style=MaterialTheme.typography.bodySmall)
     TextButton(onClick={
      editingEventIndex=index
      eventTitle=item.title
      eventKind=item.kind
      eventMonth=if(item.month in 1..12)item.month.toString() else (t.second+1).toString()
+     eventYear=if(item.year in 1403..1433)item.year.toString() else t.first.toString()
      eventDay=item.day.toString()
      eventNotify=item.notify
      eventReminder3=item.offsets.split(",").contains("3")
@@ -373,7 +377,7 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
  val effectiveStart=dayStart.ifBlank{if(selectedMode=="شیفتی")selectedStage?.startTime.orEmpty() else selectedAdminConfig.getOrNull(1).orEmpty()}
  val effectiveEnd=dayEnd.ifBlank{if(selectedMode=="شیفتی")selectedStage?.endTime.orEmpty() else selectedAdminConfig.getOrNull(2).orEmpty()}
  if(selectedStage?.name!="استراحت" && effectiveStart.isNotBlank() && effectiveEnd.isNotBlank()) Text("ساعت حضور: "+effectiveStart+" تا "+effectiveEnd)
- val dayEvents=personalEvents.filter{it.day.coerceAtMost(pc(year,month,1).getActualMaximum(Calendar.DAY_OF_MONTH))==selected && (it.kind=="ماهانه" || (it.kind=="سالانه" && it.month==month+1))}
+ val dayEvents=personalEvents.filter{it.day.coerceAtMost(pc(year,month,1).getActualMaximum(Calendar.DAY_OF_MONTH))==selected && (it.kind=="ماهانه" || ((it.kind=="سالانه" || it.kind=="یک‌بار") && it.month==month+1 && (it.kind!="یک‌بار" || it.year==year)))}
  if(dayEvents.isNotEmpty()){Text("مناسبت‌های این روز",fontWeight=FontWeight.Bold);dayEvents.forEach{Text("• "+it.title+" ("+it.kind+")",color=Color(0xFF8A4B9D))}}
  Text("نوع استثنا")
  OutlinedTextField(ex,{ex=it},label={Text("نوع دلخواه / ویرایش استثنا")},singleLine=true)
