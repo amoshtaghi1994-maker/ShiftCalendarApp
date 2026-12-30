@@ -363,7 +363,7 @@ if(showEvents) AlertDialog(
     FilterChip(selected=eventReminder1,onClick={eventReminder1=!eventReminder1},label={Text("۱ روز قبل")})
     FilterChip(selected=eventReminder0,onClick={eventReminder0=!eventReminder0},label={Text("روز مناسبت")})
    }
-   ClockPicker(eventReminderTime,"ساعت یادآوری"){eventReminderTime=it}
+   ClockPicker(eventReminderTime,"ساعت یادآوری",{eventReminderTime=it})
   }
   Button(onClick={
    val d=enDigits(eventDay).toIntOrNull()?:0
@@ -446,7 +446,7 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
   Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
    listOf("پیش‌فرض","روشن","خاموش").forEach{v->FilterChip(selected=dayAlarmMode==v,onClick={dayAlarmMode=v},label={Text(v)})}
   }
-  if(dayAlarmMode=="روشن") ClockPicker(dayAlarmTime,"ساعت آلارم"){dayAlarmTime=it}
+  if(dayAlarmMode=="روشن") ClockPicker(dayAlarmTime,"ساعت آلارم",{dayAlarmTime=it})
  }
 }},confirmButton={TextButton(onClick={val validOverride=dayAlarmMode!="روشن" || validClock(dayAlarmTime)
  val validHours=(dayStart.isBlank() || validClock(dayStart)) && (dayEnd.isBlank() || validClock(dayEnd))
@@ -483,7 +483,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
   })
   Text("فعال باشد")
  }
- ClockPicker(alarmTime,"ساعت آلارم"){alarmTime=it}
+ ClockPicker(alarmTime,"ساعت آلارم",{alarmTime=it})
  }
  if(mode=="اداری"){
   Text("روزهای کاری هفته")
@@ -512,6 +512,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
      if(group.size<4) repeat(4-group.size){Spacer(Modifier.weight(1f))}
     }
    }
+  }
   }
 Text("تعطیلات رسمی و سازمانی")
  Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
