@@ -200,7 +200,7 @@ class MainActivity:ComponentActivity(){
  val days=(0 until offset).map{0}+(1..count).toList()
  MaterialTheme(colorScheme=lightColorScheme(primary=Color(0xFF245B80))){
  CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Rtl){
- Scaffold(topBar={TopAppBar(title={Text("تقویم کاری من",fontWeight=FontWeight.Bold)},actions={TextButton(onClick={editingEventIndex=-1;eventTitle="";eventNotify=false;eventReminder1=false;eventReminder3=false;eventReminder0=false;eventReminderTime="";showEvents=true}){Text("مناسبت‌ها")};TextButton(onClick={showReports=true}){Text("گزارش")};TextButton(onClick={showSettings=true}){Text("تنظیمات")}})}){p->
+ Scaffold(topBar={TopAppBar(title={Text("تقویم کاری من",fontWeight=FontWeight.Bold)},actions={TextButton(onClick={editingEventIndex=-1;eventTitle="";eventNotify=false;eventReminder1=false;eventReminder3=false;eventReminder0=false;eventReminderTime="";showEvents=true}){Text("مناسبت‌ها")};TextButton(onClick={showSettings=true}){Text("تنظیمات")}})}){p->
  Column(Modifier.fillMaxSize().padding(p).padding(10.dp).pointerInput(year,month,yearView){
  var drag=0f
  detectHorizontalDragGestures(onHorizontalDrag={_,amount->drag+=amount},onDragEnd={
@@ -263,7 +263,7 @@ class MainActivity:ComponentActivity(){
       Text(fa(d),fontWeight=if(current)FontWeight.ExtraBold else FontWeight.Medium,color=if(holiday)Color.Red else Color.Black)
       Text(label,style=MaterialTheme.typography.labelSmall,maxLines=1)
       if(dayMode=="شیفتی") stageInfoAt(year,month,d)?.subtitle?.takeIf{it.isNotBlank()}?.let{Text(it,style=MaterialTheme.typography.labelSmall,maxLines=1,color=Color.DarkGray)}
-       personalEvents.filter{it.day.coerceAtMost(count)==d && (it.kind=="ماهانه" || (it.kind=="سالانه" && it.month==month+1))}.take(2).forEach{Text(it.title,style=MaterialTheme.typography.labelSmall,color=Color(0xFF8A4B9D),maxLines=1)}
+       if(personalEvents.any{it.day.coerceAtMost(count)==d && (it.kind=="ماهانه" || (it.kind=="سالانه" && it.month==month+1))}) Text("●",color=Color(0xFF1976D2),style=MaterialTheme.typography.labelSmall)
       if(data.isNotBlank())Text("●",color=Color(0xFFB36B36))
      }
     }
@@ -350,49 +350,6 @@ if(showModeChoice) AlertDialog(
  }},
  confirmButton={}
 )
-if(showSwapDialog && selected>0) AlertDialog(
- onDismissRequest={showSwapDialog=false},
- title={Text("انتخاب همکار برای جابه‌جایی")},
- text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
-  Text("برنامه تو از تاریخ انتخاب‌شده به بعد با برنامه این همکار جایگزین می‌شود. روزهای گذشته تغییر نمی‌کنند.")
-  memberPlans.forEach{member->
-   OutlinedButton(onClick={
-    val memberStage=if(coworkerAy in 1403..1433 && coworkerAm in 0..11 && coworkerAd in 1..31) UnifiedShiftPlan.stageForDate(member,stages.map{ShiftStageDefinition(it.name,it.days)},coworkerAy,coworkerAm,coworkerAd,year,month,selected) else member.sequence.first()
-    val startIndex=member.sequence.indexOf(memberStage).coerceAtLeast(0)
-    val orderedSequence=member.sequence.drop(startIndex)+member.sequence.take(startIndex)
-    val replacementStages=orderedSequence.map{name->stages.firstOrNull{it.name==name}?:Stage(name,1)}
-    val anchor="${year},${month+1},${selected}"
-    val raw=replacementStages.joinToString(";"){"${it.name.replace(","," ")},${it.days},${enDigits(it.startTime)},${enDigits(it.endTime)},${if(it.alarmEnabled)"1" else "0"},${enDigits(it.alarmTime)},${it.colorHex},${it.subtitle.replace(","," ").replace(";"," ")}"}
-    prefs.edit().putString("cycle_"+String.format(Locale.US,"%04d-%02d-%02d",year,month+1,selected),anchor+"|"+raw).apply()
-    refresh++
-    WorkAlarm.scheduleNext(context)
-    showSwapDialog=false
-    selected=0
-    android.widget.Toast.makeText(context,"جابه‌جایی از این تاریخ اعمال شد.",android.widget.Toast.LENGTH_LONG).show()
-   },modifier=Modifier.fillMaxWidth()){Text(member.memberName+" ("+member.sequence.joinToString(" ← ")+")")}
-  }
- }},
- confirmButton={TextButton(onClick={showSwapDialog=false}){Text("انصراف")}}
-)
-
-if(showReports){
- val monthEntries=saved.filterKeys{it.startsWith("day_${year}_${month+1}_")}.values
- val yearEntries=saved.filterKeys{it.startsWith("day_${year}_")}.values
- fun countKind(items:Collection<String>,kind:String)=items.count{it.substringBefore("|").trim()==kind}
- AlertDialog(onDismissRequest={showReports=false},title={Text("گزارش مرخصی و اضافه‌کاری")},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
-  Text("ماه ${months[month]} ${fa(year)}",fontWeight=FontWeight.Bold)
-  Text("مرخصی: ${fa(countKind(monthEntries,"مرخصی"))} روز")
-  Text("مرخصی ساعتی: ${fa(countKind(monthEntries,"مرخصی ساعتی"))} روز")
-  Text("ماموریت: ${fa(countKind(monthEntries,"ماموریت"))} روز")
-  Text("اضافه‌کاری: ${fa(countKind(monthEntries,"اضافه‌کاری"))} روز")
-  Divider()
-  Text("جمع سال ${fa(year)}",fontWeight=FontWeight.Bold)
-  Text("مرخصی: ${fa(countKind(yearEntries,"مرخصی"))} روز")
-  Text("مرخصی ساعتی: ${fa(countKind(yearEntries,"مرخصی ساعتی"))} روز")
-  Text("ماموریت: ${fa(countKind(yearEntries,"ماموریت"))} روز")
-  Text("اضافه‌کاری: ${fa(countKind(yearEntries,"اضافه‌کاری"))} روز")
- }},confirmButton={TextButton(onClick={showReports=false}){Text("بستن")}})
-}
 if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیات "+fa(selected)+" "+months[month])},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
  val selectedMode=modeAt(year,month,selected)
  val selectedStage=if(selectedMode=="شیفتی")stageInfoAt(year,month,selected) else null
@@ -409,25 +366,7 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
  val dayEvents=personalEvents.filter{it.day.coerceAtMost(pc(year,month,1).getActualMaximum(Calendar.DAY_OF_MONTH))==selected && (it.kind=="ماهانه" || (it.kind=="سالانه" && it.month==month+1))}
  if(dayEvents.isNotEmpty()){Text("مناسبت‌های این روز",fontWeight=FontWeight.Bold);dayEvents.forEach{Text("• "+it.title+" ("+it.kind+")",color=Color(0xFF8A4B9D))}}
  TextButton(onClick={editingEventIndex=-1;eventTitle="";eventNotify=false;eventReminder1=false;eventReminder3=false;eventReminder0=false;eventReminderTime="";eventYear=year.toString();eventMonth=(month+1).toString();eventDay=selected.toString();showEvents=true}){Text("افزودن مناسبت برای این روز")}
- if(memberPlans.isNotEmpty()) {
-  Divider()
-  if(modeAt(year,month,selected)=="شیفتی") TextButton(onClick={showSwapDialog=true}){Text("جابه‌جایی شیفت با همکار از این تاریخ به بعد")}
-  Text("وضعیت شیفت همکاران",fontWeight=FontWeight.Bold)
-  memberPlans.forEach { member ->
-   val assigned=if(member.sequence.size==1) member.sequence.first() else if(coworkerAy in 1403..1433 && coworkerAm in 0..11 && coworkerAd in 1..31) UnifiedShiftPlan.stageForDate(member,stages.map{ShiftStageDefinition(it.name,it.days)},coworkerAy,coworkerAm,coworkerAd,year,month,selected) else "تنظیم‌نشده"
-   Text(member.memberName+" : "+assigned)
-  }
- }
  Text("نوع استثنا")
- Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
-  listOf("مرخصی","ماموریت").forEach{kind->FilterChip(selected=ex==kind,onClick={ex=if(ex==kind)"" else kind},label={Text(kind)})}
- }
- Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
-  listOf("مرخصی ساعتی","اضافه‌کاری","سایر").forEach{kind->FilterChip(selected=ex==kind,onClick={ex=if(ex==kind)"" else kind},label={Text(kind)})}
- }
- if(customExceptionTypes.isNotEmpty()) Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
-  customExceptionTypes.forEach{kind->FilterChip(selected=ex==kind,onClick={ex=if(ex==kind)"" else kind},label={Text(kind)})}
- }
  OutlinedTextField(ex,{ex=it},label={Text("نوع دلخواه / ویرایش استثنا")},singleLine=true)
  OutlinedTextField(note,{note=it},label={Text("یادداشت")},minLines=2)
  if(ex.isNotBlank() || dayStart.isNotBlank() || dayEnd.isNotBlank() || dayAlarmMode!="پیش‌فرض"){
@@ -477,31 +416,6 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
  }
  OutlinedTextField(alarmTime,{alarmTime=it},label={Text("ساعت آلارم (HH:mm)")},singleLine=true)
  }
- Text("توقف موقت آلارم")
- Row(horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically){
-  OutlinedTextField(alarmPauseDays,{alarmPauseDays=it.filter{c->c.isDigit()}},Modifier.weight(1f),label={Text("مدت توقف به روز")},singleLine=true)
-  TextButton(onClick={
-   val days=enDigits(alarmPauseDays).toIntOrNull()
-   if(days!=null && days in 1..30){
-    prefs.edit().putLong("alarm_pause_until",System.currentTimeMillis()+TimeUnit.DAYS.toMillis(days.toLong())).apply()
-    WorkAlarm.cancel(context);WorkAlarm.scheduleNext(context)
-    android.widget.Toast.makeText(context,"آلارم موقتاً متوقف شد.",android.widget.Toast.LENGTH_LONG).show()
-   }
-  }){Text("اعمال")}
- }
- TextButton(onClick={prefs.edit().putLong("alarm_pause_until",0L).apply();WorkAlarm.scheduleNext(context);alarmPauseDays=""}){Text("لغو توقف موقت")}
- Text("برنامه افراد و همکاران")
- Text("افراد را با ; جدا کن و برای هر نفر بنویس: نام:شیفت. برای چرخشی، شیفت‌ها را با > جدا کن.")
- OutlinedTextField(memberPlansText,{memberPlansText=it},minLines=3,maxLines=5,label={Text("مثال: علی:صبح>شب>استراحت\nرضا:عصر")})
- Text("یک شیفت = ثابت؛ چند شیفت = چرخشی. می‌توانی افراد ثابت و چرخشی را کنار هم داشته باشی.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.secondary)
- Text("تاریخ شروع برنامه چرخشی همکاران (اگر خالی باشد، از تاریخ شروع شیفت خودت استفاده می‌شود)")
- Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){
-  OutlinedTextField(memberAnchorYear,{memberAnchorYear=enDigits(it).filter{c->c.isDigit()}},Modifier.weight(1f),label={Text("سال")},singleLine=true)
-  OutlinedTextField(memberAnchorMonth,{memberAnchorMonth=enDigits(it).filter{c->c.isDigit()}},Modifier.weight(1f),label={Text("ماه")},singleLine=true)
-  OutlinedTextField(memberAnchorDay,{memberAnchorDay=enDigits(it).filter{c->c.isDigit()}},Modifier.weight(1f),label={Text("روز")},singleLine=true)
- }
- Text("گروه‌ها / همکاران (با ویرگول جدا کن)")
- OutlinedTextField(coworkerNames,{coworkerNames=it},singleLine=true)
  if(mode=="اداری"){
   Text("روزهای کاری اداری (با ویرگول جدا کن)")
   OutlinedTextField(adminDays,{adminDays=it},minLines=2)
