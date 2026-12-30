@@ -297,7 +297,7 @@ private fun SettingsTile(title:String,subtitle:String,onClick:()->Unit){
     val dateKey=String.format(Locale.US,"%04d-%02d-%02d",year,month+1,d)
     val adminConfig=adminConfigAt(year,month,d)
     val dayAdminDays=adminConfig.getOrNull(0).orEmpty()
-    val officialHoliday=adminHolidays.split(",").map{enDigits(it.trim())}.contains(dateKey)
+    val officialHoliday=isIranOfficialHoliday(year,month,d)
     val weeklyOff=dayMode=="اداری" && !dayAdminDays.split(",").map{it.trim()}.contains(weekdayName)
      val organizationHoliday=data.substringBefore("|")=="تعطیلی سازمانی"
      val holidayMark=officialHoliday || organizationHoliday
