@@ -258,10 +258,10 @@ class MainActivity:ComponentActivity(){
      dayEnd=parts.getOrNull(3).orEmpty()
      dayAlarmMode=parts.getOrNull(4)?.takeIf{it in listOf("پیش‌فرض","روشن","خاموش")} ?: "پیش‌فرض"
      dayAlarmTime=parts.getOrNull(5).orEmpty()
-    },shape=RoundedCornerShape(12.dp),colors=CardDefaults.cardColors(containerColor=if(current)Color(0xFFDCEAF4)else if(holiday)Color(0xFFFFEEEE)else if(dayMode=="شیفتی")stageColor else Color(0xFFF0F4F7)),border=if(data.isNotBlank())BorderStroke(1.dp,Color(0xFFB36B36))else null){
+    },shape=RoundedCornerShape(12.dp),colors=CardDefaults.cardColors(containerColor=if(current)Color(0xFFDCEAF4)else if(holiday)Color(0xFFFFEEEE)else if(dayMode=="شیفتی")stageColor else Color(0xFFF0F4F7)),border=if(data.isNotBlank())BorderStroke(1.dp,Color.Red)else null){
      Column(Modifier.fillMaxSize().padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
       Text(fa(d),fontWeight=if(current)FontWeight.ExtraBold else FontWeight.Medium,color=if(holiday)Color.Red else Color.Black)
-      Text(label,style=MaterialTheme.typography.labelSmall,maxLines=1)
+      if(label.isNotBlank()) Text(label,style=if(data.substringBefore("|").isNotBlank())MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelSmall,fontWeight=if(data.substringBefore("|").isNotBlank())FontWeight.Bold else FontWeight.Normal,maxLines=2)
       if(dayMode=="شیفتی") stageInfoAt(year,month,d)?.subtitle?.takeIf{it.isNotBlank()}?.let{Text(it,style=MaterialTheme.typography.labelSmall,maxLines=1,color=Color.DarkGray)}
        if(personalEvents.any{it.day.coerceAtMost(count)==d && (it.kind=="ماهانه" || (it.kind=="سالانه" && it.month==month+1))}) Text("●",color=Color(0xFF1976D2),style=MaterialTheme.typography.labelSmall)
       if(data.isNotBlank())Text("●",color=Color(0xFFB36B36))
@@ -365,7 +365,6 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
  if(selectedStage?.name!="استراحت" && effectiveStart.isNotBlank() && effectiveEnd.isNotBlank()) Text("ساعت حضور: "+effectiveStart+" تا "+effectiveEnd)
  val dayEvents=personalEvents.filter{it.day.coerceAtMost(pc(year,month,1).getActualMaximum(Calendar.DAY_OF_MONTH))==selected && (it.kind=="ماهانه" || (it.kind=="سالانه" && it.month==month+1))}
  if(dayEvents.isNotEmpty()){Text("مناسبت‌های این روز",fontWeight=FontWeight.Bold);dayEvents.forEach{Text("• "+it.title+" ("+it.kind+")",color=Color(0xFF8A4B9D))}}
- TextButton(onClick={editingEventIndex=-1;eventTitle="";eventNotify=false;eventReminder1=false;eventReminder3=false;eventReminder0=false;eventReminderTime="";eventYear=year.toString();eventMonth=(month+1).toString();eventDay=selected.toString();showEvents=true}){Text("افزودن مناسبت برای این روز")}
  Text("نوع استثنا")
  OutlinedTextField(ex,{ex=it},label={Text("نوع دلخواه / ویرایش استثنا")},singleLine=true)
  OutlinedTextField(note,{note=it},label={Text("یادداشت")},minLines=2)
