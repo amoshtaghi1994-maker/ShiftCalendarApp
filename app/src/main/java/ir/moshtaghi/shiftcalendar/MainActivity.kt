@@ -531,6 +531,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="h
    }
   }
   }
+ if(mode=="اداری"){
 Text("تعطیلات رسمی و سازمانی")
  Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
   NumberPicker(holidayYear,1403..1433,"سال",{holidayYear=it},Modifier.weight(1f))
@@ -546,6 +547,7 @@ Text("تعطیلات رسمی و سازمانی")
    Text(date.replace("-", " / ").map{if(it in '0'..'9') "۰۱۲۳۴۵۶۷۸۹"[it-'0'] else it}.joinToString(""),Modifier.weight(1f))
    TextButton(onClick={adminHolidays=adminHolidays.split(",").filter{it.isNotBlank()&&it!=date}.joinToString(",")}){Text("حذف")}
   }
+ }
  }
  if(mode=="شیفتی"){
   Text("مراحل چرخه و تعداد روز")
