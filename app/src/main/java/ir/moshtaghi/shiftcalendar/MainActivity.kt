@@ -216,7 +216,7 @@ private fun SettingsTile(title:String,subtitle:String,onClick:()->Unit){
    val raw=value as? String ?: return@mapNotNull null
    if(date<=target) date to raw else null
   }
-  val raw=history.maxByOrNull{it.first}?.second ?: if(prefs.all.keys.none{it.startsWith("admin_config_")}) listOf(prefs.getString("admin_days","")?:"",prefs.getString("work_start","")?:"",prefs.getString("work_end","")?:"",if(prefs.getBoolean("alarm_enabled",false))"1" else "0",prefs.getString("alarm_time","")?:"").joinToString("~") else ""
+  val raw=history.maxByOrNull{it.first}?.second ?: if(prefs.all.keys.none{it.startsWith("admin_config_")}) listOf(prefs.getString("admin_days","")?:"",prefs.getString("work_start","")?:"",prefs.getString("work_end","")?:"",if(prefs.getBoolean("alarm_enabled",false))"1" else "0",prefs.getString("alarm_time","")?:"",prefs.getString("admin_day_hours","")?:"").joinToString("~") else ""
   return raw.split("~")
  }
  fun adminHoursFor(day:String,config:List<String>):Pair<String,String>{
@@ -349,7 +349,6 @@ private fun SettingsTile(title:String,subtitle:String,onClick:()->Unit){
        if(label.isNotBlank()) Text(label,style=MaterialTheme.typography.labelSmall,fontWeight=FontWeight.Medium,maxLines=1)
        if(exceptionLabel.isNotBlank()) Text(exceptionLabel,style=MaterialTheme.typography.bodySmall,fontWeight=FontWeight.Bold,maxLines=1,color=Color(0xFF9B3A24))
       }
-      if(data.isNotBlank()) Text("●",Modifier.align(Alignment.BottomStart),color=Color(0xFFB36B36),style=MaterialTheme.typography.labelSmall)
      }
     }
    }}
@@ -488,7 +487,9 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
  val selectedAdminDays=selectedAdminConfig.getOrNull(0).orEmpty().split(",").map{it.trim()}
  val selectedWeekday=when(pc(year,month,selected).get(Calendar.DAY_OF_WEEK)){Calendar.SUNDAY->"یکشنبه";Calendar.MONDAY->"دوشنبه";Calendar.TUESDAY->"سه‌شنبه";Calendar.WEDNESDAY->"چهارشنبه";Calendar.THURSDAY->"پنجشنبه";Calendar.FRIDAY->"جمعه";else->"شنبه"}
  val selectedDateKey=String.format(Locale.US,"%04d-%02d-%02d",year,month+1,selected)
- val selectedHoliday=adminHolidays.split(",").map{enDigits(it.trim())}.contains(selectedDateKey) || (selectedMode=="اداری" && selectedWeekday !in selectedAdminDays) || selectedWeekday in weeklyOffDays
+ val selectedHoliday=adminHolidays.split(",").map{enDigits(it.trim())}.contains(selectedDateKey) || (selectedMode=="اداری" && selectedWeekday !in selectedAdminDays) || selectedWeekday in weeklyOffDays || isIranOfficialHoliday(year,month,selected) || ex=="تعطیلی سازمانی"
+ val holidayReasons=listOfNotNull(if(selectedWeekday in weeklyOffDays)"تعطیلی هفتگی" else null,if(isIranOfficialHoliday(year,month,selected))"تعطیلی رسمی تقویمی" else null,if(ex=="تعطیلی سازمانی")"تعطیلی سازمانی" else null,if(adminHolidays.split(",").map{enDigits(it.trim())}.contains(selectedDateKey))"تعطیلی ثبت‌شده" else null)
+ if(holidayReasons.isNotEmpty()) Text("تعطیلی: "+holidayReasons.joinToString("، "),color=Color.Red,fontWeight=FontWeight.SemiBold)
  val defaultStatus=when(selectedMode){"شیفتی"->selectedStage?.name?:"تنظیم‌نشده";"اداری"->if(selectedAdminDays.none{it.isNotBlank()})"تنظیم‌نشده" else if(selectedHoliday)"تعطیل" else "روزکاری";else->"تنظیم‌نشده"}
  Text("وضعیت پیش‌فرض: "+defaultStatus)
  val selectedAdminHours=adminHoursFor(selectedWeekday,selectedAdminConfig)
@@ -555,8 +556,8 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="h
  }
  Text("تعطیلی هفتگی برای نمایش تقویم و برنامه‌ریزی اضافه‌کاری")
  val weekdaysForOff=listOf("شنبه","یکشنبه","دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه")
- Row(horizontalArrangement=Arrangement.spacedBy(4.dp),modifier=Modifier.fillMaxWidth()){
-  weekdaysForOff.forEach{day->FilterChip(selected=day in weeklyOffDays,onClick={weeklyOffDays=if(day in weeklyOffDays)weeklyOffDays-day else weeklyOffDays+day},label={Text(day.take(1))})}
+ Column(verticalArrangement=Arrangement.spacedBy(2.dp)){
+  weekdaysForOff.chunked(4).forEach{group->Row(horizontalArrangement=Arrangement.spacedBy(3.dp),modifier=Modifier.fillMaxWidth()){group.forEach{day->FilterChip(selected=day in weeklyOffDays,onClick={weeklyOffDays=if(day in weeklyOffDays)weeklyOffDays-day else weeklyOffDays+day},label={Text(day,style=MaterialTheme.typography.labelSmall)})}}}
  }
  if(mode=="اداری"){
   Text("روزهای کاری و ساعت مستقل هر روز")
