@@ -282,7 +282,7 @@ private fun ClockPicker(value:String,label:String,onChanged:(String)->Unit,modif
     val adminConfig=adminConfigAt(year,month,d)
     val dayAdminDays=adminConfig.getOrNull(0).orEmpty()
     val officialHoliday=adminHolidays.split(",").map{enDigits(it.trim())}.contains(dateKey)
-    val holiday=officialHoliday || if(dayMode=="اداری") !dayAdminDays.split(",").map{it.trim()}.contains(weekdayName) else weekday==Calendar.FRIDAY
+    val holiday=officialHoliday || (dayMode=="اداری" && !dayAdminDays.split(",").map{it.trim()}.contains(weekdayName))
     val label=if(data.substringBefore("|").isNotBlank())data.substringBefore("|") else if(holiday)"تعطیل" else if(dayMode=="شیفتی")stageInfoAt(year,month,d)?.name.orEmpty() else if(dayMode=="اداری" && dayAdminDays.isNotBlank())"روزکاری" else ""
     val current=year==t.first&&month==t.second&&d==t.third
     val stageColor=stageInfoAt(year,month,d)?.colorHex?.let{runCatching{Color(android.graphics.Color.parseColor(it))}.getOrNull()}?:Color(0xFFF0F4F7)
