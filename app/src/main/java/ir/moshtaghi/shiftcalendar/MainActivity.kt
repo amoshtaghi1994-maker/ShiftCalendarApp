@@ -590,7 +590,7 @@ Text("تعطیلات رسمی و سازمانی")
    Text("اعمال تغییرات از این تاریخ به بعد (گذشته تغییر نمی‌کند)")
    Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){NumberPicker(applyY,1403..1433,"سال اعمال",{applyY=it},Modifier.weight(1f));NumberPicker(applyM+1,1..12,"ماه اعمال",{applyM=it-1},Modifier.weight(1f));NumberPicker(applyD,1..31,"روز اعمال",{applyD=it},Modifier.weight(1f))}
   }
-}},confirmButton={if(settingsPage=="work")TextButton(onClick={
+}}},confirmButton={if(settingsPage=="work")TextButton(onClick={
  if(mode=="شیفتی" && (stages.isEmpty() || ay !in 1403..1433 || am !in 0..11 || ad !in 1..31)){
  android.widget.Toast.makeText(context,"مراحل شیفت و تاریخ شروع را کامل وارد کن.",android.widget.Toast.LENGTH_LONG).show()
  return@TextButton
