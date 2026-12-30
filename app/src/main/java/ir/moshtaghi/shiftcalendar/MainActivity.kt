@@ -523,9 +523,9 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
  val dayEvents=personalEvents.filter{it.day.coerceAtMost(pc(year,month,1).getActualMaximum(Calendar.DAY_OF_MONTH))==selected && (!it.completed || year<t.first || (year==t.first && (month<t.second || selected<=t.third))) && (it.kind=="ماهانه" || ((it.kind=="سالانه" || it.kind=="یک‌بار") && it.month==month+1 && (it.kind!="یک‌بار" || it.year==year)))}
  if(dayEvents.isNotEmpty()){Text("مناسبت‌های این روز",fontWeight=FontWeight.Bold);dayEvents.forEach{Text("• "+it.title+" ("+it.kind+")",color=Color(0xFF8A4B9D))}}
  Text("نوع استثنا")
- Row(horizontalArrangement=Arrangement.spacedBy(5.dp),verticalAlignment=Alignment.CenterVertically){
-  FilterChip(selected=ex=="تعطیلی سازمانی",onClick={ex=if(ex=="تعطیلی سازمانی")"" else "تعطیلی سازمانی"},label={Text("تعطیلی سازمانی",maxLines=1,softWrap=false)},modifier=Modifier.weight(1f).height(56.dp))
-  OutlinedTextField(ex.takeIf{it!="تعطیلی سازمانی"}?:"",{if(ex!="تعطیلی سازمانی")ex=it},label={Text("نوع دلخواه / ویرایش استثنا",maxLines=1,softWrap=false)},singleLine=true,modifier=Modifier.weight(1f).height(56.dp))
+ Row(horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically,modifier=Modifier.fillMaxWidth()){
+  FilterChip(selected=ex=="تعطیلی سازمانی",onClick={ex=if(ex=="تعطیلی سازمانی")"" else "تعطیلی سازمانی"},label={Text("تعطیلی سازمانی",maxLines=1,softWrap=false)},modifier=Modifier.weight(0.8f).height(56.dp))
+  OutlinedTextField(ex.takeIf{it!="تعطیلی سازمانی"}?:"",{if(ex!="تعطیلی سازمانی")ex=it},label={Text("نوع دلخواه / ویرایش استثنا",maxLines=1,softWrap=false,modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.Center)},singleLine=true,modifier=Modifier.weight(1.2f).height(56.dp))
  }
  OutlinedTextField(note,{note=it},label={Text("یادداشت")},minLines=2)
  if(ex.isNotBlank() || dayStart.isNotBlank() || dayEnd.isNotBlank() || dayAlarmMode!="پیش‌فرض"){
@@ -628,7 +628,7 @@ if(showSettings) Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.
    Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
     CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Rtl){
     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()){
-     OutlinedTextField(s.name,{v->stages=stages.toMutableList().also{it[i]=it[i].copy(name=v.replace(","," ").replace(";"," "))}},Modifier.weight(2f).height(68.dp),label={Text("نام شیفت",maxLines=1,softWrap=false)},singleLine=true)
+     OutlinedTextField(s.name,{v->stages=stages.toMutableList().also{it[i]=it[i].copy(name=v.replace(","," ").replace(";"," "))}},Modifier.weight(2f).height(68.dp),label={Text("نام شیفت",maxLines=1,softWrap=false,modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.Center)},singleLine=true)
      NumberPicker(s.days.coerceIn(1,365),1..365,"روز",{n->stages=stages.toMutableList().also{it[i]=it[i].copy(days=n)}},Modifier.weight(1f).height(68.dp))
      IconButton(onClick={expandedStageIndex=if(expandedStageIndex==i)-1 else i},modifier=Modifier.size(44.dp)){Icon(Icons.Outlined.Settings,contentDescription="تنظیمات شیفت",modifier=Modifier.size(22.dp))}
      TextButton(onClick={if(stages.size>1)deleteStageIndex=i},modifier=Modifier.size(44.dp)){Text("×",color=Color.Red,style=MaterialTheme.typography.titleMedium)}
