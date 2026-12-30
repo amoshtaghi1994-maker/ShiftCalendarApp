@@ -242,9 +242,9 @@ private fun ClockPicker(value:String,label:String,onChanged:(String)->Unit,modif
  var drag=0f
  detectHorizontalDragGestures(onHorizontalDrag={_,amount->drag+=amount},onDragEnd={
   if(drag < -70f){
-   if(yearView){if(year<1433)year++}else if(year<1433||month<11){if(month==11){month=0;year++}else month++}
-  }else if(drag > 70f){
    if(yearView){if(year>1403)year--}else if(year>1403||month>0){if(month==0){month=11;year--}else month--}
+  }else if(drag > 70f){
+   if(yearView){if(year<1433)year++}else if(year<1433||month<11){if(month==11){month=0;year++}else month++}
   }
   drag=0f
  })
