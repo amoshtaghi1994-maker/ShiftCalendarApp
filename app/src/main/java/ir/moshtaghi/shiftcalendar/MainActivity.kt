@@ -122,6 +122,7 @@ private fun ClockPicker(value:String,label:String,onChanged:(String)->Unit,modif
  var applyD by remember{mutableIntStateOf(t.third)}
  var selected by remember{mutableIntStateOf(0)}
  var showSettings by remember{mutableStateOf(false)}
+ var settingsPage by remember{mutableStateOf("home")}
  var showModeChoice by remember{mutableStateOf(!prefs.getBoolean("onboarding_complete",false))}
  var showReports by remember{mutableStateOf(false)}
  var showSwapDialog by remember{mutableStateOf(false)}
@@ -242,9 +243,9 @@ private fun ClockPicker(value:String,label:String,onChanged:(String)->Unit,modif
  var drag=0f
  detectHorizontalDragGestures(onHorizontalDrag={_,amount->drag+=amount},onDragEnd={
   if(drag < -70f){
-   if(yearView){if(year>1403)year--}else if(year>1403||month>0){if(month==0){month=11;year--}else month--}
-  }else if(drag > 70f){
    if(yearView){if(year<1433)year++}else if(year<1433||month<11){if(month==11){month=0;year++}else month++}
+  }else if(drag > 70f){
+   if(yearView){if(year>1403)year--}else if(year>1403||month>0){if(month==0){month=11;year--}else month--}
   }
   drag=0f
  })
@@ -460,8 +461,24 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
  if(dayAlarmMode=="روشن") requestExactAlarmAccess(context)
  if(dayAlarmMode=="روشن" && android.os.Build.VERSION.SDK_INT>=33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED && context is Activity) ActivityCompat.requestPermissions(context,arrayOf(Manifest.permission.POST_NOTIFICATIONS),994)
  prefs.edit().putString(dayKey(year,month,selected),if(ex.isBlank()&&note.isBlank()&&dayStart.isBlank()&&dayEnd.isBlank()&&dayAlarmMode=="پیش‌فرض")"" else value).apply();refresh++;WorkAlarm.scheduleNext(context);selected=0}){Text("ذخیره")}},dismissButton={TextButton(onClick={prefs.edit().remove(dayKey(year,month,selected)).apply();refresh++;WorkAlarm.scheduleNext(context);selected=0}){Text("بازگشت به پیش‌فرض")}})
-if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("تنظیمات برنامه")},text={Column(Modifier.heightIn(max=520.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(7.dp)){
+if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="home"},title={Row(verticalAlignment=Alignment.CenterVertically){if(settingsPage!="home")TextButton(onClick={settingsPage="home"}){Text("بازگشت")};Text(if(settingsPage=="home")"تنظیمات" else "تنظیمات کاری",fontWeight=FontWeight.Bold)}},text={Column(Modifier.heightIn(max=520.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(9.dp)){
+ if(settingsPage=="home"){
+  Text("بخش موردنظر را انتخاب کن.",style=MaterialTheme.typography.bodyMedium)
+  @androidx.compose.runtime.Composable
+  fun SettingsTile(title:String,subtitle:String,onClick:()->Unit){
+   Card(Modifier.fillMaxWidth().height(76.dp).clickable(onClick=onClick),shape=RoundedCornerShape(14.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceVariant)){
+    Column(Modifier.fillMaxSize().padding(horizontal=16.dp, vertical=10.dp),verticalArrangement=Arrangement.Center){
+     Text(title,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium)
+     Text(subtitle,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+   }
+  }
+  SettingsTile("تنظیمات برنامه کاری",if(mode=="اداری")"ساعت کار، روزهای کاری و تعطیلات" else "چرخه، ساعت و آلارم شیفت‌ها"){settingsPage="work"}
+  SettingsTile("رویدادهای شخصی","ثبت و مدیریت مناسبت‌ها و یادآورها"){showSettings=false;settingsPage="home";editingEventIndex=-1;eventTitle="";eventNotify=false;eventReminder1=false;eventReminder3=false;eventReminder0=false;eventReminderTime="";showEvents=true}
+  SettingsTile("نمای سالانه تقویم","مشاهده همه ماه‌های سال"){showSettings=false;settingsPage="home";yearView=true}
+ }else if(settingsPage=="work"){
  Text("نوع برنامه کاری")
+
  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){listOf("شیفتی","اداری").forEach{s->FilterChip(selected=mode==s,onClick={mode=s},label={Text(s)})}}
  TextButton(onClick={showSettings=false;editingEventIndex=-1;eventTitle="";eventNotify=false;eventReminder1=false;eventReminder3=false;eventReminder0=false;eventReminderTime="";showEvents=true}){Text("رویدادهای شخصی")}
  Divider()
@@ -573,7 +590,7 @@ Text("تعطیلات رسمی و سازمانی")
    Text("اعمال تغییرات از این تاریخ به بعد (گذشته تغییر نمی‌کند)")
    Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){NumberPicker(applyY,1403..1433,"سال اعمال",{applyY=it},Modifier.weight(1f));NumberPicker(applyM+1,1..12,"ماه اعمال",{applyM=it-1},Modifier.weight(1f));NumberPicker(applyD,1..31,"روز اعمال",{applyD=it},Modifier.weight(1f))}
   }
-}},confirmButton={TextButton(onClick={
+}},confirmButton={if(settingsPage=="work")TextButton(onClick={
  if(mode=="شیفتی" && (stages.isEmpty() || ay !in 1403..1433 || am !in 0..11 || ad !in 1..31)){
  android.widget.Toast.makeText(context,"مراحل شیفت و تاریخ شروع را کامل وارد کن.",android.widget.Toast.LENGTH_LONG).show()
  return@TextButton
@@ -611,7 +628,8 @@ Text("تعطیلات رسمی و سازمانی")
  editor.putBoolean("onboarding_complete",true).apply()
  showModeChoice=false
  showSettings=false
-}){Text("ذخیره")}})
+ settingsPage="home"
+}){Text("ذخیره")}} else TextButton(onClick={showSettings=false;settingsPage="home"}){Text("بستن")}})
 }
 }
 }
