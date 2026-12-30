@@ -371,12 +371,16 @@ if(showEvents) AlertDialog(
    FilterChip(selected=eventKind=="سالانه",onClick={eventKind="سالانه"},label={Text("سالانه")})
    FilterChip(selected=eventKind=="ماهانه",onClick={eventKind="ماهانه"},label={Text("ماهانه")})
   }
-  if(eventKind!="ماهانه") NumberPicker(enDigits(eventMonth).toIntOrNull()?.coerceIn(1,12)?:1,1..12,"ماه",{eventMonth=it.toString();val y=enDigits(eventYear).toIntOrNull()?:t.first;eventDay=enDigits(eventDay).toIntOrNull()?.coerceAtMost(pc(y,it-1,1).getActualMaximum(Calendar.DAY_OF_MONTH))?.toString()?: "1"},Modifier.weight(1f))
-  if(eventKind=="یک‌بار") NumberPicker(enDigits(eventYear).toIntOrNull()?.coerceIn(1403,1433)?:t.first,1403..1433,"سال",{eventYear=it.toString();val m=(enDigits(eventMonth).toIntOrNull()?:1)-1;eventDay=enDigits(eventDay).toIntOrNull()?.coerceAtMost(pc(it,m,1).getActualMaximum(Calendar.DAY_OF_MONTH))?.toString()?: "1"},Modifier.weight(1f))
-  val eventMonthNumber=(enDigits(eventMonth).toIntOrNull()?:1)-1
-  val eventYearNumber=enDigits(eventYear).toIntOrNull()?:t.first
-  val eventMaxDay=if(eventKind=="ماهانه")31 else pc(eventYearNumber,eventMonthNumber.coerceIn(0,11),1).getActualMaximum(Calendar.DAY_OF_MONTH)
-  NumberPicker(enDigits(eventDay).toIntOrNull()?.coerceIn(1,eventMaxDay)?:1,1..eventMaxDay,if(eventKind=="ماهانه")"روز هر ماه" else "روز",{eventDay=it.toString()},Modifier.weight(1f))
+  val eventMonthNumber=((enDigits(eventMonth).toIntOrNull()?:1)-1).coerceIn(0,11)
+  val eventYearNumber=enDigits(eventYear).toIntOrNull()?.coerceIn(1403,1433)?:t.first
+  val eventMaxDay=if(eventKind=="ماهانه")31 else pc(eventYearNumber,eventMonthNumber,1).getActualMaximum(Calendar.DAY_OF_MONTH)
+  CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr){
+   Row(horizontalArrangement=Arrangement.spacedBy(6.dp),modifier=Modifier.fillMaxWidth()){
+    if(eventKind=="یک‌بار") NumberPicker(eventYearNumber,1403..1433,"سال",{eventYear=it.toString();eventDay=enDigits(eventDay).toIntOrNull()?.coerceAtMost(pc(it,eventMonthNumber,1).getActualMaximum(Calendar.DAY_OF_MONTH))?.toString()?: "1"},Modifier.weight(1f))
+    if(eventKind!="ماهانه") NumberPicker(eventMonthNumber+1,1..12,"ماه",{eventMonth=it.toString();val y=enDigits(eventYear).toIntOrNull()?:t.first;eventDay=enDigits(eventDay).toIntOrNull()?.coerceAtMost(pc(y,it-1,1).getActualMaximum(Calendar.DAY_OF_MONTH))?.toString()?: "1"},Modifier.weight(1f))
+    NumberPicker(enDigits(eventDay).toIntOrNull()?.coerceIn(1,eventMaxDay)?:1,1..eventMaxDay,if(eventKind=="ماهانه")"روز هر ماه" else "روز",{eventDay=it.toString()},Modifier.weight(1f))
+   }
+  }
   Divider()
   Row(verticalAlignment=Alignment.CenterVertically){Checkbox(checked=eventNotify,onCheckedChange={eventNotify=it});Text("برای این مناسبت نوتیفیکیشن بده")}
   if(eventNotify){
@@ -590,7 +594,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="h
   }
   TextButton(onClick={stages=stages+Stage("",1);expandedStageIndex=stages.lastIndex}){Text("+ افزودن شیفت")}
   Text("تاریخ شروع برنامه")
-  Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){NumberPicker(anchorYearInput.toIntOrNull()?.coerceIn(1403,1433)?:t.first,1403..1433,"سال",{anchorYearInput=it.toString();ay=it},Modifier.weight(1f));NumberPicker(anchorMonthInput.toIntOrNull()?.coerceIn(1,12)?:1,1..12,"ماه",{anchorMonthInput=it.toString();am=it-1},Modifier.weight(1f));NumberPicker(anchorDayInput.toIntOrNull()?.coerceIn(1,31)?:1,1..31,"روز",{anchorDayInput=it.toString();ad=it},Modifier.weight(1f))}
+  CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr){Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){NumberPicker(anchorYearInput.toIntOrNull()?.coerceIn(1403,1433)?:t.first,1403..1433,"سال",{anchorYearInput=it.toString();ay=it},Modifier.weight(1f));NumberPicker(anchorMonthInput.toIntOrNull()?.coerceIn(1,12)?:1,1..12,"ماه",{anchorMonthInput=it.toString();am=it-1},Modifier.weight(1f));NumberPicker(anchorDayInput.toIntOrNull()?.coerceIn(1,31)?:1,1..31,"روز",{anchorDayInput=it.toString();ad=it},Modifier.weight(1f))}}
   Text("شیفت فعال در تاریخ شروع")
   Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
    stages.forEachIndexed{i,stage->FilterChip(selected=anchorStageIndex==i,onClick={anchorStageIndex=i},label={Text(stage.name.ifBlank{"شیفت "+fa(i+1)})})}
@@ -598,7 +602,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="h
  }
   if(mode=="اداری"){
    Text("اعمال تغییرات از این تاریخ به بعد (گذشته تغییر نمی‌کند)")
-   Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){NumberPicker(applyY,1403..1433,"سال",{applyY=it;applyD=applyD.coerceAtMost(pc(it,applyM,1).getActualMaximum(Calendar.DAY_OF_MONTH))},Modifier.weight(1f));NumberPicker(applyM+1,1..12,"ماه",{applyM=it-1;applyD=applyD.coerceAtMost(pc(applyY,it-1,1).getActualMaximum(Calendar.DAY_OF_MONTH))},Modifier.weight(1f));NumberPicker(applyD.coerceIn(1,pc(applyY,applyM,1).getActualMaximum(Calendar.DAY_OF_MONTH)),1..pc(applyY,applyM,1).getActualMaximum(Calendar.DAY_OF_MONTH),"روز",{applyD=it},Modifier.weight(1f))}
+   CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr){Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){NumberPicker(applyY,1403..1433,"سال",{applyY=it;applyD=applyD.coerceAtMost(pc(it,applyM,1).getActualMaximum(Calendar.DAY_OF_MONTH))},Modifier.weight(1f));NumberPicker(applyM+1,1..12,"ماه",{applyM=it-1;applyD=applyD.coerceAtMost(pc(applyY,it-1,1).getActualMaximum(Calendar.DAY_OF_MONTH))},Modifier.weight(1f));NumberPicker(applyD.coerceIn(1,pc(applyY,applyM,1).getActualMaximum(Calendar.DAY_OF_MONTH)),1..pc(applyY,applyM,1).getActualMaximum(Calendar.DAY_OF_MONTH),"روز",{applyD=it},Modifier.weight(1f))}}
   }
 }}},confirmButton={if(settingsPage=="work")TextButton(onClick={
  if(mode=="شیفتی" && (stages.isEmpty() || ay !in 1403..1433 || am !in 0..11 || ad !in 1..31)){
