@@ -103,7 +103,7 @@ private fun ClockPicker(value:String,label:String,onChanged:(String)->Unit,modif
 
 @Composable
 private fun SettingsTile(title:String,subtitle:String,onClick:()->Unit){
- Card(Modifier.fillMaxWidth().height(76.dp).clickable(onClick=onClick),shape=RoundedCornerShape(14.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceVariant)){
+ Card(Modifier.fillMaxWidth().height(76.dp).clickable(onClick=onClick),shape=RoundedCornerShape(4.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceVariant)){
   Column(Modifier.fillMaxSize().padding(horizontal=16.dp, vertical=10.dp),verticalArrangement=Arrangement.Center){
    Text(title,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium)
    Text(subtitle,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
@@ -268,7 +268,7 @@ private fun SettingsTile(title:String,subtitle:String,onClick:()->Unit){
    }
    LazyVerticalGrid(columns=GridCells.Fixed(3),modifier=Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(8.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){
     items(months){monthName->
-     Card(Modifier.fillMaxWidth().height(90.dp).clickable{month=months.indexOf(monthName);yearView=false},shape=RoundedCornerShape(12.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFFF0F4F7))){
+     Card(Modifier.fillMaxWidth().height(90.dp).clickable{month=months.indexOf(monthName);yearView=false},shape=RoundedCornerShape(3.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFFF0F4F7))){
       Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text(monthName,fontWeight=FontWeight.SemiBold)}
      }
     }
@@ -306,7 +306,7 @@ private fun SettingsTile(title:String,subtitle:String,onClick:()->Unit){
      dayEnd=parts.getOrNull(3).orEmpty()
      dayAlarmMode=parts.getOrNull(4)?.takeIf{it in listOf("پیش‌فرض","روشن","خاموش")} ?: "پیش‌فرض"
      dayAlarmTime=parts.getOrNull(5).orEmpty()
-    },shape=RoundedCornerShape(12.dp),colors=CardDefaults.cardColors(containerColor=if(current)Color(0xFFDCEAF4)else if(holiday)Color(0xFFFFEEEE)else if(dayMode=="شیفتی")stageColor else Color(0xFFF0F4F7)),border=if(data.isNotBlank())BorderStroke(1.dp,Color.Red)else null){
+    },shape=RoundedCornerShape(3.dp),colors=CardDefaults.cardColors(containerColor=if(current)Color(0xFFDCEAF4)else if(holiday)Color(0xFFFFEEEE)else if(dayMode=="شیفتی")stageColor else Color(0xFFF0F4F7)),border=if(data.isNotBlank())BorderStroke(1.dp,Color.Red)else null){
      Column(Modifier.fillMaxSize().padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
       Text(fa(d),fontWeight=if(current)FontWeight.ExtraBold else FontWeight.Medium,color=if(holiday)Color.Red else Color.Black)
       if(label.isNotBlank()) Text(label,style=if(data.substringBefore("|").isNotBlank())MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelSmall,fontWeight=if(data.substringBefore("|").isNotBlank())FontWeight.Bold else FontWeight.Normal,maxLines=2)
@@ -516,7 +516,7 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="h
        modifier=Modifier.weight(1f).height(54.dp).clickable{
         adminDays=if(isWorkday)chosenDays.filter{it!=day}.joinToString(",") else (chosenDays+day).distinct().joinToString(",")
        },
-       shape=RoundedCornerShape(10.dp),
+       shape=RoundedCornerShape(3.dp),
        colors=CardDefaults.cardColors(containerColor=if(isWorkday)MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
       ){
        Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){
@@ -574,7 +574,7 @@ Text("تعطیلات رسمی و سازمانی")
     Text("رنگ کاشی")
     Row(horizontalArrangement=Arrangement.spacedBy(7.dp)){
      listOf("#F0F4F7","#DCEAF4","#E8F5E9","#FFF3E0","#F3E5F5","#E3F2FD","#FFEBEE").forEach{hex->
-      Card(Modifier.size(30.dp).clickable{stages=stages.toMutableList().also{it[i]=it[i].copy(colorHex=hex)}},shape=RoundedCornerShape(8.dp),colors=CardDefaults.cardColors(containerColor=Color(android.graphics.Color.parseColor(hex)))){}
+      Card(Modifier.size(30.dp).clickable{stages=stages.toMutableList().also{it[i]=it[i].copy(colorHex=hex)}},shape=RoundedCornerShape(3.dp),colors=CardDefaults.cardColors(containerColor=Color(android.graphics.Color.parseColor(hex)))){}
      }
     }
     }
