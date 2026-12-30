@@ -76,13 +76,13 @@ class MainActivity:ComponentActivity(){
 
 
 @Composable
-private fun NumberPicker(value:Int, range:IntRange, label:String, onSelected:(Int)->Unit, modifier:Modifier=Modifier){
+private fun NumberPicker(value:Int?, range:IntRange, label:String, onSelected:(Int)->Unit, modifier:Modifier=Modifier){
  var expanded by remember{mutableStateOf(false)}
  Box(modifier){
   OutlinedButton(onClick={expanded=true},modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(3.dp),contentPadding=PaddingValues(horizontal=3.dp,vertical=5.dp)){
    Column(horizontalAlignment=Alignment.CenterHorizontally){
     Text(label,style=MaterialTheme.typography.labelSmall,maxLines=1,softWrap=false)
-    Text(fa(value),fontWeight=FontWeight.Bold,maxLines=1)
+    Text(value?.let{fa(it.toString())}.orEmpty(),fontWeight=FontWeight.Bold,maxLines=1)
    }
   }
   DropdownMenu(expanded=expanded,onDismissRequest={expanded=false},modifier=Modifier.heightIn(max=320.dp)){
@@ -91,19 +91,16 @@ private fun NumberPicker(value:Int, range:IntRange, label:String, onSelected:(In
  }
 }
 @Composable
-private fun ClockPicker(value:String,label:String,onChanged:(String)->Unit,modifier:Modifier=Modifier,onClear:(()->Unit)?=null){
+private fun ClockPicker(value:String,label:String,onChanged:(String)->Unit,modifier:Modifier=Modifier){
  val parts=value.split(":")
- val hour=parts.getOrNull(0)?.toIntOrNull()?.coerceIn(0,23)?:0
- val minute=parts.getOrNull(1)?.toIntOrNull()?.coerceIn(0,59)?:0
+ val hour=parts.getOrNull(0)?.toIntOrNull()?.coerceIn(0,23)
+ val minute=parts.getOrNull(1)?.toIntOrNull()?.coerceIn(0,59)
  Column(modifier,verticalArrangement=Arrangement.spacedBy(4.dp)){
-  Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween,modifier=Modifier.fillMaxWidth()){
-   Text(label,fontWeight=FontWeight.SemiBold,style=MaterialTheme.typography.bodySmall)
-   if(onClear!=null) TextButton(onClick=onClear,contentPadding=PaddingValues(horizontal=4.dp,vertical=0.dp)){Text("×",color=Color.Red,style=MaterialTheme.typography.titleMedium)}
-  }
+  Text(label,fontWeight=FontWeight.SemiBold,style=MaterialTheme.typography.bodySmall)
   CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr){
    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-    NumberPicker(hour,0..23,"ساعت",{onChanged(String.format(Locale.US,"%02d:%02d",it,minute))},Modifier.weight(1f))
-    NumberPicker(minute,0..59,"دقیقه",{onChanged(String.format(Locale.US,"%02d:%02d",hour,it))},Modifier.weight(1f))
+    NumberPicker(hour,0..23,"ساعت",{onChanged(String.format(Locale.US,"%02d:%02d",it,minute?:0))},Modifier.weight(1f))
+    NumberPicker(minute,0..59,"دقیقه",{onChanged(String.format(Locale.US,"%02d:%02d",hour?:0,it))},Modifier.weight(1f))
    }
   }
  }
@@ -538,8 +535,9 @@ if(selected>0)AlertDialog(onDismissRequest={selected=0},title={Text("جزئیا�
  if(ex.isNotBlank() || dayStart.isNotBlank() || dayEnd.isNotBlank() || dayAlarmMode!="پیش‌فرض"){
   Text("ساعت حضور این روز (اختیاری)")
   Row(horizontalArrangement=Arrangement.spacedBy(18.dp),modifier=Modifier.fillMaxWidth()){
-   ClockPicker(dayStart.takeUnless{it=="NONE"}.orEmpty(),"ساعت شروع حضور",{dayStart=it},Modifier.weight(1f),onClear={dayStart="NONE"})
-   ClockPicker(dayEnd.takeUnless{it=="NONE"}.orEmpty(),"ساعت پایان حضور",{dayEnd=it},Modifier.weight(1f),onClear={dayEnd="NONE"})
+   ClockPicker(dayStart.takeUnless{it=="NONE"}.orEmpty(),"ساعت شروع حضور",{dayStart=it},Modifier.weight(1f))
+   ClockPicker(dayEnd.takeUnless{it=="NONE"}.orEmpty(),"ساعت پایان حضور",{dayEnd=it},Modifier.weight(1f))
+   TextButton(onClick={dayStart="NONE";dayEnd="NONE"},contentPadding=PaddingValues(horizontal=3.dp)){Text("×",color=Color.Red,style=MaterialTheme.typography.titleMedium)}
   }
   Text("وضعیت آلارم این روز")
   Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
@@ -608,8 +606,9 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="h
      if(isWorkday){
       CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr){
       Row(horizontalArrangement=Arrangement.spacedBy(6.dp),modifier=Modifier.weight(1f)){
-       ClockPicker(hours.first,"شروع",{setAdminHours(day,it,hours.second)},Modifier.weight(1f),onClear={setAdminHours(day,"",hours.second)})
-       ClockPicker(hours.second,"پایان",{setAdminHours(day,hours.first,it)},Modifier.weight(1f),onClear={setAdminHours(day,hours.first,"")})
+       ClockPicker(hours.first,"شروع",{setAdminHours(day,it,hours.second)},Modifier.weight(1f))
+       ClockPicker(hours.second,"پایان",{setAdminHours(day,hours.first,it)},Modifier.weight(1f))
+       TextButton(onClick={setAdminHours(day,"","")},contentPadding=PaddingValues(horizontal=3.dp)){Text("×",color=Color.Red,style=MaterialTheme.typography.titleMedium)}
       }
      }
      }else Text("غیرکاری",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
@@ -632,8 +631,9 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false;settingsPage="h
     }
     if(expandedStageIndex==i){
      Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){
-      ClockPicker(s.startTime,"شروع",{v->stages=stages.toMutableList().also{it[i]=it[i].copy(startTime=v)}},Modifier.weight(1f),onClear={stages=stages.toMutableList().also{it[i]=it[i].copy(startTime="")}})
-      ClockPicker(s.endTime,"پایان",{v->stages=stages.toMutableList().also{it[i]=it[i].copy(endTime=v)}},Modifier.weight(1f),onClear={stages=stages.toMutableList().also{it[i]=it[i].copy(endTime="")}})
+      ClockPicker(s.startTime,"شروع",{v->stages=stages.toMutableList().also{it[i]=it[i].copy(startTime=v)}},Modifier.weight(1f))
+      ClockPicker(s.endTime,"پایان",{v->stages=stages.toMutableList().also{it[i]=it[i].copy(endTime=v)}},Modifier.weight(1f))
+      TextButton(onClick={stages=stages.toMutableList().also{it[i]=it[i].copy(startTime="",endTime="")}},contentPadding=PaddingValues(horizontal=3.dp)){Text("×",color=Color.Red,style=MaterialTheme.typography.titleMedium)}
      }
      Row(verticalAlignment=Alignment.CenterVertically){
       Checkbox(checked=s.alarmEnabled,onCheckedChange={v->stages=stages.toMutableList().also{it[i]=it[i].copy(alarmEnabled=v)}})
