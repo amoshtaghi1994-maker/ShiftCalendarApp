@@ -487,13 +487,33 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
  }
  if(mode=="اداری"){
   Text("روزهای کاری هفته")
-  Row(horizontalArrangement=Arrangement.spacedBy(3.dp)){
-   listOf("شنبه","یکشنبه","دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه").forEach{day->
-    FilterChip(selected=adminDays.split(",").contains(day),onClick={adminDays=if(adminDays.split(",").contains(day))adminDays.split(",").filter{it!=day}.joinToString(",") else (adminDays.split(",").filter{it.isNotBlank()}+day).distinct().joinToString(",")},label={Text(day.take(1))})
+  val weekdays=listOf("شنبه","یکشنبه","دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه")
+  val chosenDays=adminDays.split(",").filter{it.isNotBlank()}
+  Column(verticalArrangement=Arrangement.spacedBy(6.dp)){
+   listOf(weekdays.take(4),weekdays.drop(4)).forEach{group->
+    Row(horizontalArrangement=Arrangement.spacedBy(6.dp),modifier=Modifier.fillMaxWidth()){
+     group.forEach{day->
+      val isWorkday=chosenDays.contains(day)
+      Card(
+       modifier=Modifier.weight(1f).height(54.dp).clickable{
+        adminDays=if(isWorkday)chosenDays.filter{it!=day}.joinToString(",") else (chosenDays+day).distinct().joinToString(",")
+       },
+       shape=RoundedCornerShape(10.dp),
+       colors=CardDefaults.cardColors(containerColor=if(isWorkday)MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
+      ){
+       Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){
+        Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+         Text(day,fontWeight=FontWeight.SemiBold,style=MaterialTheme.typography.labelMedium)
+         Text(if(isWorkday)"کاری" else "تعطیل",style=MaterialTheme.typography.labelSmall,color=if(isWorkday)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+       }
+      }
+     }
+     if(group.size<4) repeat(4-group.size){Spacer(Modifier.weight(1f))}
+    }
    }
   }
- }
- Text("تعطیلات رسمی و سازمانی")
+Text("تعطیلات رسمی و سازمانی")
  Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
   NumberPicker(holidayYear,1403..1433,"سال",{holidayYear=it},Modifier.weight(1f))
   NumberPicker(holidayMonth,1..12,"ماه",{holidayMonth=it;holidayDay=holidayDay.coerceAtMost(pc(holidayYear,it-1,1).getActualMaximum(Calendar.DAY_OF_MONTH))},Modifier.weight(1f))
