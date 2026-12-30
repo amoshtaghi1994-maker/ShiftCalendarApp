@@ -456,7 +456,6 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
       Text("آلارم این مرحله")
       if(s.alarmEnabled) OutlinedTextField(s.alarmTime,{v->stages=stages.toMutableList().also{it[i]=it[i].copy(alarmTime=v)}},Modifier.weight(1f),label={Text("زمان آلارم")},singleLine=true)
      }
-    }
     OutlinedTextField(s.subtitle,{v->stages=stages.toMutableList().also{it[i]=it[i].copy(subtitle=v)}},Modifier.fillMaxWidth(),label={Text("توضیح کوتاه (اختیاری)")},singleLine=true)
     Text("رنگ کاشی")
     Row(horizontalArrangement=Arrangement.spacedBy(7.dp)){
