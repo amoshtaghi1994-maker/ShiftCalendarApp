@@ -180,6 +180,9 @@ private fun ClockPicker(value:String,label:String,onChanged:(String)->Unit,modif
  }
  var adminDays by remember{mutableStateOf(prefs.getString("admin_days","")?:"")}
  var adminHolidays by remember{mutableStateOf(prefs.getString("admin_holidays","")?:"")}
+ var holidayYear by remember{mutableIntStateOf(t.first)}
+ var holidayMonth by remember{mutableIntStateOf(t.second+1)}
+ var holidayDay by remember{mutableIntStateOf(t.third)}
  val saved=remember(refresh){prefs.all.filterKeys{it.startsWith("day_")}.mapValues { entry -> entry.value as? String ?: "" }}
   val personalEvents=remember(refresh){(prefs.getString("personal_events","")?: "").split(";").mapNotNull{raw->val p=raw.split("~");if(p.size>=5)runCatching{PersonalEvent(p[0],p[1],p[2].toInt(),p[3].toInt(),p[4].toInt(),p.getOrNull(5)=="1",p.getOrNull(6).orEmpty(),p.getOrNull(7)?:"09:00",p.getOrNull(8)=="1")}.getOrNull()else null}}
  LaunchedEffect(refresh){EventNotifications.sync(context,prefs.getString("personal_events","")?: "")}
@@ -490,15 +493,29 @@ if(showSettings)AlertDialog(onDismissRequest={showSettings=false},title={Text("�
    }
   }
  }
- Text("تعطیلات رسمی و سازمانی (تاریخ‌ها را با کاما جدا کن؛ نمونه: 1405-01-01)")
- OutlinedTextField(adminHolidays,{adminHolidays=it},minLines=2)
+ Text("تعطیلات رسمی و سازمانی")
+ Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
+  NumberPicker(holidayYear,1403..1433,"سال",{holidayYear=it},Modifier.weight(1f))
+  NumberPicker(holidayMonth,1..12,"ماه",{holidayMonth=it;holidayDay=holidayDay.coerceAtMost(pc(holidayYear,it-1,1).getActualMaximum(Calendar.DAY_OF_MONTH))},Modifier.weight(1f))
+  NumberPicker(holidayDay,1..pc(holidayYear,holidayMonth-1,1).getActualMaximum(Calendar.DAY_OF_MONTH),"روز",{holidayDay=it},Modifier.weight(1f))
+ }
+ TextButton(onClick={
+  val key=String.format(Locale.US,"%04d-%02d-%02d",holidayYear,holidayMonth,holidayDay)
+  adminHolidays=(adminHolidays.split(",").filter{it.isNotBlank()}+key).distinct().joinToString(",")
+ }){Text("افزودن تعطیلی")}
+ adminHolidays.split(",").filter{it.isNotBlank()}.forEach{date->
+  Row(verticalAlignment=Alignment.CenterVertically){
+   Text(date.replace("-", " / ").map{if(it in '0'..'9') "۰۱۲۳۴۵۶۷۸۹"[it-'0'] else it}.joinToString(""),Modifier.weight(1f))
+   TextButton(onClick={adminHolidays=adminHolidays.split(",").filter{it.isNotBlank()&&it!=date}.joinToString(",")}){Text("حذف")}
+  }
+ }
  if(mode=="شیفتی"){
   Text("مراحل چرخه و تعداد روز")
   stages.forEachIndexed{i,s->
    Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){
      OutlinedTextField(s.name,{v->stages=stages.toMutableList().also{it[i]=it[i].copy(name=v.replace(","," ").replace(";"," "))}},Modifier.weight(2f),label={Text("نام شیفت")},singleLine=true)
-     OutlinedTextField(fa(s.days),{v->val n=enDigits(v).toIntOrNull();if(n!=null && n>0)stages=stages.toMutableList().also{it[i]=it[i].copy(days=n)}},Modifier.weight(1f),label={Text("روز")},singleLine=true)
+     NumberPicker(s.days.coerceIn(1,365),1..365,"روز",{n->stages=stages.toMutableList().also{it[i]=it[i].copy(days=n)}},Modifier.weight(1f))
      TextButton(onClick={expandedStageIndex=if(expandedStageIndex==i)-1 else i}){Text("⚙")}
      TextButton(onClick={if(stages.size>1)deleteStageIndex=i}){Text("−")}
     }
